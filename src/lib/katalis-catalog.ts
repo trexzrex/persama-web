@@ -42,7 +42,6 @@ export async function readKatalisCatalog(request: Request, slug?: string) {
       sort: "-updatedAt",
       where: {
         _status: { equals: "published" },
-        ...(production ? { registrationMode: { equals: "mandiri" } } : {}),
         ...(slug !== undefined ? { slug: { equals: slug } } : {}),
       },
       select: {

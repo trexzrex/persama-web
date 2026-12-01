@@ -42,7 +42,7 @@ export const KatalisLomba: CollectionConfig = {
     defaultColumns: ["title", "registrationDeadline", "_status"],
     description: catalogEnabled()
       ? "Gunakan data fiktif untuk uji lokal. Simpan draf untuk memeriksa isinya sebelum terbit."
-      : "Periksa sumber resmi, tautan daftar, dan tanggal wajib hadir sebelum terbit. Hanya jalur langsung ke penyelenggara tampil di KATALIS.",
+      : "Kedua jalur tampil di KATALIS setelah terbit. Jalur lewat sekolah hanya menampilkan informasi dan cek jadwal. Periksa tautan resmi dan tanggal wajib hadir sebelum terbit.",
   },
   access: {
     create: pengelolaKatalog,

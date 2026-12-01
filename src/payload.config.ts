@@ -10,17 +10,21 @@ import sharp from "sharp";
 import { Divisi } from "./collections/Divisi";
 import { Ekstrakurikuler } from "./collections/Ekstrakurikuler";
 import { Event } from "./collections/Event";
+import { KatalisLomba } from "./collections/KatalisLomba";
 import { Media } from "./collections/Media";
 import { Pengurus } from "./collections/Pengurus";
 import { Periode } from "./collections/Periode";
 import { Tabloid } from "./collections/Tabloid";
 import { Users } from "./collections/Users";
 import { PengaturanSitus } from "./globals/PengaturanSitus";
+import { productionCatalogEnabled } from "./lib/katalis-catalog-access";
+import { catalogEnabled } from "./lib/katalis-local";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
-const r2Enabled = Boolean(
+const localKatalisCatalog = catalogEnabled();
+const r2Enabled = !localKatalisCatalog && Boolean(
   process.env.R2_BUCKET &&
     process.env.R2_ACCESS_KEY_ID &&
     process.env.R2_SECRET_ACCESS_KEY &&
@@ -76,6 +80,7 @@ export default buildConfig({
     Ekstrakurikuler,
     Media,
     Users,
+    ...(localKatalisCatalog || productionCatalogEnabled() ? [KatalisLomba] : []),
   ],
   globals: [PengaturanSitus],
   editor: lexicalEditor(),

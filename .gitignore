@@ -55,3 +55,6 @@ next-env.d.ts
 *.local
 *.bak
 .vercel
+
+__pycache__/
+*.pyc

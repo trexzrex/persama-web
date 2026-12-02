@@ -23,6 +23,12 @@ Success replies: `open` with WITA `deadline`, or `received` with `receipt` conta
 
 To close a contest, publish with its internal deadline cleared and leave its reviewer assigned if they still need to read receipts. To reassign access, publish a new reviewer. For an application rollback, close intake first and leave the additive schema and receipts in place.
 
+## School decisions
+
+Leave `KATALIS_REGISTRATION_DECISIONS` unset until the school has approved both offline identity confirmation and the information students can see using NIS-only login. The release can run with both flags off without a new database migration. Before enabling decisions, apply `scripts/katalis-registration-decision.sql` once using the same backup and connection procedure as above. If using a separate student pool role, grant only the necessary `UPDATE` privileges and RLS policy for `approved_at` and `approved_by`.
+
+With decisions enabled, `/akun` lists the active session's receipts (contest slug, published title or a generic title, and `pending` or `approved`). Status for one contest includes the decision with the existing receipt. The list and receipt stay available when intake is disabled. No new submission is accepted with intake off. Existing reviewers are the only users allowed to record the school's approval for their assigned contests. Reviewers confirm the student submitted and still wants to participate, check the current school schedule separately from the saved snapshot, obtain school permission through the agreed offline process, then record it and contact the student privately. The form refuses to record a new approval if the contest or its attendance stages changed after the review. It does not detect a separate change to the school calendar. Approval is recorded once and does not register a team with the organizer.
+
 ## Local verification
 
 Run unit tests with `node --no-warnings --test tests/katalis-registration.test.mjs`. For the transaction test, create an **empty disposable** `katalis_registration_test` database on a separate PostgreSQL instance bound to `127.0.0.1:55438`. The test-only `katalis_registration_test` login must own the DB, be able to create a role, and be able to log in locally without a password. Set `KATALIS_RUN_REGISTRATION_PG_TEST=1`, then run `node --no-warnings --test tests/katalis-registration-postgres.test.mjs`. Re-create that disposable DB before each run. No production environment file is needed for either test.

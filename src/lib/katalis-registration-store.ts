@@ -1,18 +1,24 @@
 import type { DatabaseAdapter } from 'payload';
 
 import { matchingRegistrationStages, openRegistrationDeadline, registrationStageList,
-  type RegistrationEnvelope, type RegistrationReply, type RegistrationResult } from './katalis-registration-policy';
+  type RegistrationEnvelope, type RegistrationListItem, type RegistrationReply, type RegistrationResult } from './katalis-registration-policy';
 import { studentDigest } from './katalis-student-access';
 import { SESSION_PURPOSE } from './katalis-student-store';
 
-type Receipt = { group: string; receivedAt: Date; result: RegistrationResult; scheduleRevision: string | null };
-const receiptProjection = 'class_group AS "group", received_at AS "receivedAt", result, schedule_revision AS "scheduleRevision"';
+type Receipt = { group: string; receivedAt: Date; result: RegistrationResult; scheduleRevision: string | null; approvedAt: Date | null };
+const receiptFields = 'class_group AS "group", received_at AS "receivedAt", result, schedule_revision AS "scheduleRevision"';
 
-function received(receipt: Receipt): RegistrationReply {
-  return { status: 'received', receipt: { ...receipt, receivedAt: receipt.receivedAt.toISOString() } };
+function received(receipt: Receipt, decisions: boolean): RegistrationReply {
+  const { approvedAt, receivedAt, ...snapshot } = receipt;
+  return { status: 'received', receipt: { ...snapshot, receivedAt: receivedAt.toISOString() },
+    ...(decisions && { decision: approvedAt ? 'approved' : 'pending' }) };
 }
 
-export async function registrationOperation(pool: DatabaseAdapter['pool'], key: string, envelope: RegistrationEnvelope): Promise<RegistrationReply> {
+export async function registrationOperation(pool: DatabaseAdapter['pool'], key: string, envelope: RegistrationEnvelope, intake: boolean, decisions: boolean): Promise<RegistrationReply> {
+  if ((!intake && !decisions) || (envelope.action === 'list' && !decisions) || (envelope.action === 'submit' && !intake)) {
+    return { status: 'closed' };
+  }
+  const receiptProjection = `${receiptFields}, ${decisions ? 'approved_at' : 'NULL'} AS "approvedAt"`;
   const client = await pool.connect();
   try {
     await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
@@ -34,6 +40,15 @@ export async function registrationOperation(pool: DatabaseAdapter['pool'], key: 
       WHERE session.digest = $1 AND session.expires_at > clock_timestamp() AND student.enabled
       FOR SHARE OF session, student`, [digest])).rows[0];
     if (!account) return { status: 'invalid' };
+    if (envelope.action === 'list') {
+      const { rows } = await client.query<RegistrationListItem>(`
+        SELECT contest.slug, CASE WHEN contest._status = 'published' THEN contest.title ELSE 'Lomba tidak lagi terbit' END AS title,
+               CASE WHEN receipt.approved_at IS NULL THEN 'pending' ELSE 'approved' END AS decision
+        FROM katalis_private.registration_receipt AS receipt JOIN public.katalis_lomba AS contest ON contest.id = receipt.contest_id
+        WHERE receipt.student_id = $1 AND clock_timestamp() < $2::timestamptz
+        ORDER BY receipt.received_at DESC, receipt.id DESC`, [account.id, account.expires]);
+      return { status: 'listed', entries: rows };
+    }
 
     // Publication and stage writes lock the parent. Acquire that lock FIRST.
     // A combined locking SELECT with a stage
@@ -56,7 +71,8 @@ export async function registrationOperation(pool: DatabaseAdapter['pool'], key: 
     const { rows: [{ now }] } = await client.query<{ now: Date }>('SELECT clock_timestamp() AS now');
     if (account.expires <= now) return { status: 'invalid' };
     const existing = await readReceipt();
-    if (existing) return received(existing);
+    if (existing) return received(existing, decisions);
+    if (!intake) return { status: 'closed' };
 
     const { stages } = (await client.query<{ stages: unknown }>(`
       SELECT ARRAY(SELECT json_build_object('name', name, 'date', NULLIF(date, ''))
@@ -83,6 +99,6 @@ export async function registrationOperation(pool: DatabaseAdapter['pool'], key: 
     // A competing insert can win while we wait on the unique constraint. A
     // new READ COMMITTED statement sees that receipt without changing it.
     const saved = inserted ?? await readReceipt();
-    return saved ? received(saved) : { status: 'closed' };
+    return saved ? received(saved, decisions) : { status: 'closed' };
   }
 }

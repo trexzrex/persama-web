@@ -2,7 +2,7 @@ import { DefaultTemplate } from '@payloadcms/next/templates';
 import { notFound } from 'next/navigation';
 import type { AdminViewServerProps, TypedUser } from 'payload';
 
-import { registrationConfig } from '@/lib/katalis-registration-access';
+import { registrationConfig, registrationDecisionsEnabled } from '@/lib/katalis-registration-access';
 import { registrationReview, registrationReviewer } from '@/lib/katalis-registration-review';
 import { studentPool } from '@/lib/katalis-student-store';
 
@@ -28,7 +28,8 @@ export default async function PendaftaranKatalisAdmin({ initPageResult, params, 
   if (!settings || !req.user || !user) notFound();
   const requestedPage = searchParams?.halaman;
   const page = typeof requestedPage === 'string' && /^[1-9]\d{0,5}$/.test(requestedPage) ? Number(requestedPage) : 1;
-  const review = await registrationReview(studentPool(settings), req.user, page);
+  const decisions = registrationDecisionsEnabled();
+  const review = await registrationReview(studentPool(settings), req.user, page, decisions);
   if (!review) notFound();
 
   return (
@@ -41,6 +42,12 @@ export default async function PendaftaranKatalisAdmin({ initPageResult, params, 
             <p>Hasil di bawah ini disimpan saat siswa mengajukan. Pengajuan dan hasil cek jadwal bukan izin resmi sekolah.</p>
           </div>
         </header>
+        {decisions && searchParams?.keputusan === 'tersimpan' && (
+          <p id="hasil-keputusan" tabIndex={-1} role="status">Keputusan tersimpan. Hubungi siswa secara pribadi untuk tindak lanjut.</p>
+        )}
+        {decisions && searchParams?.keputusan === 'berubah' && (
+          <p id="hasil-keputusan" tabIndex={-1} role="alert">Informasi lomba berubah. Persetujuan belum dicatat. Periksa informasi terbaru sebelum mencoba lagi.</p>
+        )}
         {review.rows.length === 0 ? <p>{page === 1 ? 'Belum ada pengajuan untuk lomba yang Anda tinjau.' : 'Tidak ada pengajuan di halaman ini.'}</p> : (
           <section>
             <h2 className="persama-admin-storage-judul">Pengajuan terbaru</h2>
@@ -65,6 +72,26 @@ export default async function PendaftaranKatalisAdmin({ initPageResult, params, 
                       ))}
                     </ol>
                   </details>
+                  {receipt.stagesChanged && receipt.currentStages && (
+                    <details>
+                      <summary>Tahap lomba terbaru</summary>
+                      {receipt.currentStages.length ? <ol>{receipt.currentStages.map((stage, index) => (
+                        <li key={index}>{stage.name} ({stage.date ?? 'Tanggal belum diumumkan'})</li>
+                      ))}</ol> : <p>Belum ada tahap yang bisa diperiksa.</p>}
+                    </details>
+                  )}
+                  {decisions && <>
+                    <p><strong>{receipt.decision === 'approved' ? 'Disetujui sekolah' : 'Menunggu keputusan sekolah'}</strong></p>
+                    {receipt.decision === 'pending' && receipt.reviewRevision && (
+                      <form action="/api/katalis/v1/keputusan" method="post" aria-label={`Catat persetujuan untuk ${receipt.name}, ${receipt.contest}`}>
+                        <input type="hidden" name="bukti" value={receipt.id} />
+                        <input type="hidden" name="revisi" value={receipt.reviewRevision} />
+                        <input id={`konfirmasi-${receipt.id}`} type="checkbox" name="konfirmasi" value="ya" required />{' '}
+                        <label htmlFor={`konfirmasi-${receipt.id}`}>Saya sudah mengonfirmasi pengajuan siswa, memeriksa tahap dan jadwal sekolah terbaru, dan mendapat izin sekolah.</label>
+                        <button type="submit" className="persama-admin-storage-link">Catat persetujuan sekolah</button>
+                      </form>
+                    )}
+                  </>}
                 </article>
               ))}
             </div>

@@ -11,10 +11,16 @@ type Stage = { name: string; date: string | null };
 type StageResult = Stage & { status: Outcome; reason: string };
 export type RegistrationResult = { status: Outcome; dates: StageResult[] };
 export type RegistrationReceipt = { group: string; receivedAt: string; result: RegistrationResult; scheduleRevision: string | null };
-export type RegistrationReply = { status: 'open'; deadline: string } | { status: 'received'; receipt: RegistrationReceipt } |
+export type RegistrationDecision = 'pending' | 'approved';
+export type RegistrationListItem = { slug: string; title: string; decision: RegistrationDecision };
+export type RegistrationReply = { status: 'open'; deadline: string } |
+  { status: 'received'; receipt: RegistrationReceipt; decision?: RegistrationDecision } |
+  { status: 'listed'; entries: RegistrationListItem[] } |
   { status: 'closed' | 'invalid' | 'invalid-fields' | 'changed' };
-export type RegistrationEnvelope = { slug: string; session: string } &
-  ({ action: 'status' } | { action: 'submit'; submission: ReturnType<typeof parseSubmission> });
+export type RegistrationEnvelope = { session: string } & (
+  { action: 'list' } | { slug: string; action: 'status' } |
+  { slug: string; action: 'submit'; submission: ReturnType<typeof parseSubmission> }
+);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value));
@@ -50,9 +56,13 @@ export function parseSubmission(body: Record<string, unknown>) {
 }
 
 export function registrationEnvelope(value: unknown): RegistrationEnvelope | 'invalid' | 'invalid-fields' {
-  if (!isRecord(value) || !registrationSlug(value.slug) || (value.action !== 'status' && value.action !== 'submit')) return 'invalid-fields';
-  if (typeof value.session !== 'string' || value.session.length !== 64 || !STUDENT_PROOF.test(value.session)) return 'invalid';
-  const { action, slug, session } = value;
+  if (!isRecord(value)) return 'invalid-fields';
+  const { action, slug } = value;
+  const { session } = value;
+  const validSession = typeof session === 'string' && session.length === 64 && STUDENT_PROOF.test(session);
+  if (action === 'list') return validSession ? { action, session } : 'invalid';
+  if (!registrationSlug(slug) || (action !== 'status' && action !== 'submit')) return 'invalid-fields';
+  if (!validSession) return 'invalid';
   return action === 'status' ? { action, slug, session } : { action, slug, session, submission: parseSubmission(value) };
 }
 

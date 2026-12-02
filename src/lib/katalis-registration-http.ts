@@ -1,4 +1,4 @@
-import { registrationConfig, registrationIntakeEnabled, registrationRequestAllowed } from './katalis-registration-access';
+import { registrationConfig, registrationDecisionsEnabled, registrationIntakeEnabled, registrationRequestAllowed } from './katalis-registration-access';
 import { registrationEnvelope, type RegistrationEnvelope, type RegistrationReply } from './katalis-registration-policy';
 import { authorizedStudentService, type StudentConfig } from './katalis-student-access';
 
@@ -37,17 +37,21 @@ async function readJson(request: Request): Promise<unknown> {
 export async function registrationResponse(
   request: Request,
   env: NodeJS.ProcessEnv,
-  operation: (settings: StudentConfig, envelope: RegistrationEnvelope) => Promise<RegistrationReply>,
+  operation: (settings: StudentConfig, envelope: RegistrationEnvelope, intake: boolean, decisions: boolean) => Promise<RegistrationReply>,
 ) {
   const settings = registrationConfig(env);
   if (!settings || !registrationRequestAllowed(request) || !authorizedStudentService(request.headers.get('authorization'), settings)) {
     return reply({ status: 'unavailable' }, 404);
   }
-  if (!registrationIntakeEnabled(env)) return reply({ status: 'closed' });
+  const intake = registrationIntakeEnabled(env);
+  const decisions = registrationDecisionsEnabled(env);
+  if (!intake && !decisions) return reply({ status: 'closed' });
   const envelope = registrationEnvelope(await readJson(request));
+  if (!intake && (typeof envelope === 'string' || envelope.action === 'submit')) return reply({ status: 'closed' });
   if (typeof envelope === 'string') return reply({ status: envelope });
+  if (envelope.action === 'list' && !decisions) return reply({ status: 'closed' });
   try {
-    return reply(await operation(settings, envelope));
+    return reply(await operation(settings, envelope, intake, decisions));
   } catch {
     return reply({ status: 'unavailable' }, 503);
   }

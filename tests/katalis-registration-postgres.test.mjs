@@ -15,7 +15,7 @@ test('production registration transactions and reviewer isolation on freshly see
   const { registrationOperation } = await import('../src/lib/katalis-registration-store.ts');
   const { registrationResponse } = await import('../src/lib/katalis-registration-http.ts');
   const { registrationEnvelope } = await import('../src/lib/katalis-registration-policy.ts');
-  const { registrationReview, registrationReviewer } = await import('../src/lib/katalis-registration-review.ts');
+  const { registrationApprove, registrationReview, registrationReviewer } = await import('../src/lib/katalis-registration-review.ts');
   const { studentDigest } = await import('../src/lib/katalis-student-access.ts');
   const { SESSION_PURPOSE } = await import('../src/lib/katalis-student-store.ts');
   // Fixed loopback destination and dummy values. No dotenv, ambient database URI, or production connection.
@@ -43,7 +43,7 @@ test('production registration transactions and reviewer isolation on freshly see
     VALUES (1, $1, 'one', 'Penyisihan', '2099-02-01'), (2, $1, 'two', 'Final', NULL)`, [id]);
 
   const env = {
-    NODE_ENV: 'production', VERCEL_ENV: 'production', KATALIS_STUDENT_LIVE: '1', KATALIS_REGISTRATION_INTAKE: '1',
+    NODE_ENV: 'production', VERCEL_ENV: 'production', KATALIS_STUDENT_LIVE: '1', KATALIS_REGISTRATION_INTAKE: '1', KATALIS_REGISTRATION_DECISIONS: '1',
     KATALIS_STUDENT_TOKEN: 'a'.repeat(64), KATALIS_STUDENT_KEY: 'b'.repeat(64),
     KATALIS_STUDENT_DATABASE_URI: 'postgresql://fixture@not-connected.supabase.co:5432/postgres',
     KATALIS_STUDENT_DB_CA: 'never used',
@@ -61,18 +61,25 @@ test('production registration transactions and reviewer isolation on freshly see
     { name: 'Final', date: null, status: 'unknown', reason: 'Tanggal belum diumumkan' },
   ] };
   const submission = { action: 'submit', name: 'Nama Siswa Fiktif', group: 'X-G1', result, scheduleRevision: 'jadwal-uji-v1' };
-  const call = async (session, payload = {}) => {
+  const call = async (session, payload = {}, settings = env) => {
     const request = new Request('https://persama.my.id/api/katalis/v1/pendaftaran', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.KATALIS_STUDENT_TOKEN}` },
       body: JSON.stringify({ slug, action: 'status', session, ...payload }),
     });
-    const response = await registrationResponse(request, env, (settings, envelope) => registrationOperation(pool, settings.key, envelope));
+    const response = await registrationResponse(request, settings, (config, envelope, intake, decisions) => registrationOperation(pool, config.key, envelope, intake, decisions));
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('Cache-Control'), 'no-store');
     return response.json();
   };
 
+  const decisionsOff = { ...env, KATALIS_REGISTRATION_DECISIONS: undefined };
+  assert.deepEqual(await call(first, {}, decisionsOff), { status: 'open', deadline: '2099-01-05T16:00' });
+  assert.deepEqual(await call(first, { action: 'list', slug: undefined }, decisionsOff), { status: 'closed' });
+  assert.deepEqual(await registrationReview(pool, { collection: 'users', id: 1 }, 1, false), { rows: [], nextPage: false });
+  await pool.query(await sql('katalis-registration-decision.sql'));
+
   assert.deepEqual(await call(first), { status: 'open', deadline: '2099-01-05T16:00' });
+  assert.deepEqual(await call(first, { action: 'list', slug: undefined }), { status: 'listed', entries: [] });
   assert.deepEqual(await call('9'.repeat(64)), { status: 'invalid' });
   assert.deepEqual(await call(first, { ...submission, group: 'XI-G1' }), { status: 'invalid-fields' });
   for (const dates of [
@@ -87,7 +94,7 @@ test('production registration transactions and reviewer isolation on freshly see
   try {
     await edit.query('BEGIN');
     await edit.query(`UPDATE public.katalis_lomba_attendance_stages SET name = 'Nama baru' WHERE id = 'one'`);
-    const submit = registrationOperation(pool, env.KATALIS_STUDENT_KEY, registrationEnvelope({ slug, session: third, ...submission }));
+    const submit = registrationOperation(pool, env.KATALIS_STUDENT_KEY, registrationEnvelope({ slug, session: third, ...submission }), true, true);
     let waiting = false;
     for (let check = 0; check < 100 && !waiting; check++) {
       waiting = Boolean((await pool.query(`SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock'
@@ -106,34 +113,69 @@ test('production registration transactions and reviewer isolation on freshly see
   const [one, two] = await Promise.all([call(first, submission), call(first, { ...submission, group: 'X-A2' })]);
   assert.deepEqual(one, two);
   assert.equal(one.status, 'received');
+  assert.equal(one.decision, 'pending');
   assert.match(one.receipt.receivedAt, /^\d{4}-\d{2}-\d{2}T.*Z$/);
   assert.deepEqual(Object.keys(one.receipt).sort(), ['group', 'receivedAt', 'result', 'scheduleRevision']);
   assert.deepEqual(one.receipt.result, result);
   assert.equal(one.receipt.scheduleRevision, 'jadwal-uji-v1');
   assert.deepEqual(await call(second, { studentId: first }), { status: 'open', deadline: '2099-01-05T16:00' });
+  assert.deepEqual(await call(first, { action: 'list', slug: undefined }), { status: 'listed', entries: [
+    { slug, title: 'Lomba Uji Integrasi', decision: 'pending' },
+  ] });
+  assert.deepEqual(await call(second, { action: 'list', slug: undefined, studentId: first }), { status: 'listed', entries: [] });
 
   assert.equal(await registrationReviewer(pool, { collection: 'users', id: 1 }), true);
   assert.equal(await registrationReviewer(pool, { collection: 'users', id: 2 }), false);
-  assert.equal(await registrationReview(pool, { collection: 'users', id: 2 }, 1), null);
-  assert.equal(await registrationReview(pool, { collection: 'another', id: 1 }, 1), null);
-  const review = await registrationReview(pool, { collection: 'users', id: 1 }, 1);
+  assert.equal(await registrationReview(pool, { collection: 'users', id: 2 }, 1, true), null);
+  assert.equal(await registrationReview(pool, { collection: 'another', id: 1 }, 1, true), null);
+  const review = await registrationReview(pool, { collection: 'users', id: 1 }, 1, true);
   assert.equal(review.rows.length, 1);
   assert.equal(review.rows[0].name, 'Nama Siswa Fiktif');
   assert.equal(review.rows[0].stagesChanged, false);
   assert.equal(Object.hasOwn(review.rows[0], 'student_id'), false);
   assert.deepEqual(review.rows[0].result, result);
+  assert.equal(review.rows[0].decision, 'pending');
 
   await pool.query(`UPDATE public.katalis_lomba SET application_deadline = '2000-01-01T12:00', slug = 'nama-baru' WHERE id = $1`, [id]);
   assert.deepEqual(await call(first, { slug: 'nama-baru' }), one);
   assert.deepEqual(await call(first, { ...submission, slug: 'nama-baru', group: 'invalid' }), one);
   assert.deepEqual(await call(second, { ...submission, slug: 'nama-baru' }), { status: 'closed' });
+  const receiptId = review.rows[0].id;
+  const reviewer = { collection: 'users', id: 1 };
+  const noIntake = { ...env, KATALIS_REGISTRATION_INTAKE: undefined };
+  assert.equal(await registrationApprove(pool, { collection: 'users', id: 2 }, receiptId, review.rows[0].reviewRevision), 'unavailable');
+  assert.equal(await registrationApprove(pool, { collection: 'other', id: 1 }, receiptId, review.rows[0].reviewRevision), 'unavailable');
+  const beforeStageEdit = (await registrationReview(pool, reviewer, 1, true)).rows[0];
+  await pool.query(`UPDATE public.katalis_lomba_attendance_stages SET name = 'Penyisihan revisi' WHERE id = 'one'`);
+  assert.equal(await registrationApprove(pool, reviewer, receiptId, beforeStageEdit.reviewRevision), 'changed');
+  assert.deepEqual(await call(first, { slug: 'nama-baru', action: 'status' }, noIntake), one);
+  const revised = (await registrationReview(pool, reviewer, 1, true)).rows[0];
+  assert.match(revised.reviewRevision, /^[a-f0-9]{64}$/);
+  assert.notEqual(revised.reviewRevision, beforeStageEdit.reviewRevision);
+  assert.equal(await registrationApprove(pool, reviewer, receiptId, revised.reviewRevision), 'approved');
+  assert.equal(await registrationApprove(pool, reviewer, receiptId, revised.reviewRevision), 'approved');
+  assert.equal((await registrationReview(pool, reviewer, 1, true)).rows[0].decision, 'approved');
+  assert.deepEqual(await call(first, { action: 'list', slug: undefined }, decisionsOff), { status: 'closed' });
+  assert.deepEqual(await call(first, { slug: 'nama-baru' }, decisionsOff), { status: 'received', receipt: one.receipt });
+  assert.deepEqual(await call(first, { action: 'list', slug: undefined }, noIntake), { status: 'listed', entries: [
+    { slug: 'nama-baru', title: 'Lomba Uji Integrasi', decision: 'approved' },
+  ] });
+  assert.deepEqual(await call(first, { slug: 'nama-baru' }, noIntake), { ...one, decision: 'approved' });
+  assert.deepEqual(await call(second, { slug: 'nama-baru' }, noIntake), { status: 'closed' });
+  assert.deepEqual(await call(second, { ...submission, slug: 'nama-baru' }, noIntake), { status: 'closed' });
+  await pool.query(`UPDATE public.katalis_lomba SET _status = 'draft', title = 'Judul draf privat' WHERE id = $1`, [id]);
+  assert.deepEqual(await call(first, { action: 'list', slug: undefined }, noIntake), { status: 'listed', entries: [
+    { slug: 'nama-baru', title: 'Lomba tidak lagi terbit', decision: 'approved' },
+  ] });
   await pool.query(`UPDATE public.katalis_lomba_attendance_stages SET name = 'Nama baru' WHERE id = 'one'`);
-  assert.equal((await registrationReview(pool, { collection: 'users', id: 1 }, 1)).rows[0].stagesChanged, true);
+  assert.equal((await registrationReview(pool, reviewer, 1, true)).rows[0].stagesChanged, true);
   await pool.query(`UPDATE katalis_private.student SET enabled = false WHERE nis_digest = $1`, [first]);
   assert.deepEqual(await call(first, { slug: 'nama-baru' }), { status: 'invalid' });
+  assert.deepEqual(await call(first, { action: 'list', slug: undefined }, noIntake), { status: 'invalid' });
   await pool.query(`UPDATE public.katalis_lomba SET application_reviewer_id = 2 WHERE id = $1`, [id]);
-  assert.equal(await registrationReview(pool, { collection: 'users', id: 1 }, 1), null);
-  assert.equal((await registrationReview(pool, { collection: 'users', id: 2 }, 1)).rows.length, 1);
+  assert.equal(await registrationReview(pool, reviewer, 1, true), null);
+  assert.equal(await registrationApprove(pool, reviewer, receiptId, revised.reviewRevision), 'unavailable');
+  assert.equal((await registrationReview(pool, { collection: 'users', id: 2 }, 1, true)).rows.length, 1);
   const { rows: [privacy] } = await pool.query(`SELECT has_schema_privilege('katalis_local_data_api', 'katalis_private', 'USAGE') AS usage,
     has_table_privilege('katalis_local_data_api', 'katalis_private.registration_receipt', 'SELECT') AS read,
     (SELECT relrowsecurity FROM pg_class WHERE oid = 'katalis_private.registration_receipt'::regclass) AS rls`);

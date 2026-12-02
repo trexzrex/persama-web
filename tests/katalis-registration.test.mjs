@@ -41,7 +41,7 @@ test('registration wraps the production-only student config and rejects preview 
   assert.equal(registrationRequestAllowed(new Request(url.replace('persama.my.id', 'localhost:3117'))), false);
 });
 
-test('service denies wrong host/credential and closed intake before decoding a request', async () => {
+test('service denies wrong host or credential and keeps writes off when intake is closed', async () => {
   const { registrationResponse } = await import('../src/lib/katalis-registration-http.ts');
   const call = (href, token, mode) => registrationResponse(new Request(href, {
     method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: 'not JSON',
@@ -57,6 +57,25 @@ test('service denies wrong host/credential and closed intake before decoding a r
   assert.equal(closed.status, 200);
   assert.equal(closed.headers.get('Cache-Control'), 'no-store');
   assert.deepEqual(await closed.json(), { status: 'closed' });
+});
+
+test('closed intake permits decisions to be read only when explicitly enabled', async () => {
+  const { registrationResponse } = await import('../src/lib/katalis-registration-http.ts');
+  const base = { ...env, KATALIS_REGISTRATION_INTAKE: undefined };
+  const call = async (input, settings, operation) => (await registrationResponse(new Request(url, {
+    method: 'POST', headers: { Authorization: `Bearer ${env.KATALIS_STUDENT_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...input, session }),
+  }), settings, operation)).json();
+  const denied = async () => assert.fail('storage must not run');
+  assert.deepEqual(await call({ action: 'list' }, base, denied), { status: 'closed' });
+  const enabled = { ...base, KATALIS_REGISTRATION_DECISIONS: '1' };
+  assert.deepEqual(await call({ action: 'submit', slug: 'lomba-contoh' }, enabled, denied), { status: 'closed' });
+  assert.deepEqual(await call({ action: 'list' }, enabled, async (_config, envelope, intake, decisions) => {
+    assert.equal(intake, false);
+    assert.equal(decisions, true);
+    assert.deepEqual(envelope, { action: 'list', session });
+    return { status: 'listed', entries: [] };
+  }), { status: 'listed', entries: [] });
 });
 
 test('JSON cap checks streamed bytes and accepts a valid 30-stage result larger than 4 KB', async () => {

@@ -14,6 +14,10 @@ export function registrationIntakeEnabled(env = process.env) {
   return env.KATALIS_REGISTRATION_INTAKE === '1';
 }
 
+export function registrationDecisionsEnabled(env = process.env) {
+  return env.KATALIS_REGISTRATION_DECISIONS === '1';
+}
+
 export function registrationRequestAllowed(request: Request) {
   const url = new URL(request.url);
   const host = request.headers.get('host');

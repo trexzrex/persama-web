@@ -1,4 +1,4 @@
-import { applicationEnabled, applicationLiveEnabled, applicationRequestAllowed, APPLICATION_SLUG } from '@/lib/katalis-local';
+import { applicationEnabled, applicationRequestAllowed, APPLICATION_SLUG } from '@/lib/katalis-local';
 import { applicationOperation } from '@/lib/katalis-application-store';
 import { authorizedStudentService, STUDENT_PROOF, studentConfig } from '@/lib/katalis-student-access';
 
@@ -7,7 +7,7 @@ function reply(status: number, data: unknown = { status: 'unavailable' }) {
 }
 
 export async function POST(request: Request) {
-  if (!(applicationEnabled() || applicationLiveEnabled()) || !applicationRequestAllowed(request)) return reply(404);
+  if (!applicationEnabled() || !applicationRequestAllowed(request)) return reply(404);
   const settings = studentConfig();
   if (!settings || !authorizedStudentService(request.headers.get('authorization'), settings)) return reply(404);
 

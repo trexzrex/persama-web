@@ -86,14 +86,16 @@ function digest(purpose: string, value: string) {
 let demoPool: Pool | null = null;
 
 function pool() {
-  demoPool ??= new Pool({
-    connectionString: process.env.DATABASE_URI,
-    ssl: process.env.KATALIS_DEMO_SSL === "0" ? false : { rejectUnauthorized: false },
-    max: 2,
-    connectionTimeoutMillis: 10_000,
-    idleTimeoutMillis: 30_000,
-  });
-  demoPool.on("error", () => {});
+  if (!demoPool) {
+    demoPool = new Pool({
+      connectionString: process.env.DATABASE_URI,
+      ssl: process.env.KATALIS_DEMO_SSL === "0" ? false : { rejectUnauthorized: false },
+      max: 2,
+      connectionTimeoutMillis: 10_000,
+      idleTimeoutMillis: 30_000,
+    });
+    demoPool.on("error", () => {});
+  }
   return demoPool;
 }
 

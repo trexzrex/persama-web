@@ -1,4 +1,4 @@
-import { default as default_d7700e2a5ab443bb55dbf4bc80f9573b } from '@/components/admin/SelPeriode'
+﻿import { default as default_d7700e2a5ab443bb55dbf4bc80f9573b } from '@/components/admin/SelPeriode'
 import { default as default_f6a78a00824076b43fc31621711ccfba } from '@/components/admin/DivisiBertingkat'
 import { default as default_7b24c6eb6b3b9fd52129d0ff3946098d } from '@/components/admin/TanggalEvent'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -33,7 +33,6 @@ import { default as default_d5ab553ec7cc80278e98efc71f86270a } from '@/component
 import { PengantarLogin as PengantarLogin_5b94ebf7692914683ee002f6273b2a11 } from '@/components/admin/IdentitasAdmin'
 import { TautanDashboard as TautanDashboard_5b94ebf7692914683ee002f6273b2a11 } from '@/components/admin/IdentitasAdmin'
 import { DashboardUtama as DashboardUtama_4f7cd2075c5792844886e4928e9eb7a9 } from '@/components/admin/TampilanUtamaAdmin'
-import { default as default_968c53ac2b207743bba720784b019e5d } from '@/components/admin/AktivasiKatalis'
 import { LoginUtama as LoginUtama_4f7cd2075c5792844886e4928e9eb7a9 } from '@/components/admin/TampilanUtamaAdmin'
 import { default as default_1cf74e9d947d8622d8fe08441412ae57 } from '@/components/admin/PenyimpananAdmin'
 import { default as default_3d28e9131aed41eb717894177150fa8b } from '@/components/admin/LupaSandi'
@@ -77,7 +76,6 @@ export const importMap = {
   "@/components/admin/IdentitasAdmin#PengantarLogin": PengantarLogin_5b94ebf7692914683ee002f6273b2a11,
   "@/components/admin/IdentitasAdmin#TautanDashboard": TautanDashboard_5b94ebf7692914683ee002f6273b2a11,
   "@/components/admin/TampilanUtamaAdmin#DashboardUtama": DashboardUtama_4f7cd2075c5792844886e4928e9eb7a9,
-  "@/components/admin/AktivasiKatalis#default": default_968c53ac2b207743bba720784b019e5d,
   "@/components/admin/TampilanUtamaAdmin#LoginUtama": LoginUtama_4f7cd2075c5792844886e4928e9eb7a9,
   "@/components/admin/PenyimpananAdmin#default": default_1cf74e9d947d8622d8fe08441412ae57,
   "@/components/admin/LupaSandi#default": default_3d28e9131aed41eb717894177150fa8b,

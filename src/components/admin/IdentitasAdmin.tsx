@@ -2,8 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { alamatMedia, ambilPengaturan } from "@/lib/content";
-import { officerCanActivate, studentConfig } from "@/lib/katalis-student-access";
-import type { ServerComponentProps } from "payload";
 
 const LOGO_BAWAAN = "/persama.png";
 
@@ -31,7 +29,7 @@ export function PengantarLogin() {
   return <p className="persama-admin-login-note">Kelola cerita, kegiatan, dan kepengurusan dalam satu ruang.</p>;
 }
 
-export function TautanDashboard({ user }: Pick<ServerComponentProps, "user">) {
+export function TautanDashboard() {
   return (
     <div className="persama-admin-menu">
       <Link className="persama-admin-dashboard-link" href="/admin">
@@ -51,9 +49,6 @@ export function TautanDashboard({ user }: Pick<ServerComponentProps, "user">) {
         </svg>
         Penyimpanan
       </Link>
-      {officerCanActivate(user, studentConfig()) && (
-        <Link className="persama-admin-storage-link" href="/admin/aktivasi-katalis">Aktivasi KATALIS</Link>
-      )}
     </div>
   );
 }

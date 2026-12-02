@@ -53,11 +53,6 @@ export default buildConfig({
       afterNavLinks: ["@/components/admin/IdentitasAdmin#TautanSitus"],
       views: {
         dashboard: { Component: "@/components/admin/TampilanUtamaAdmin#DashboardUtama" },
-        aktivasiKatalis: {
-          Component: "@/components/admin/AktivasiKatalis#default",
-          path: "/aktivasi-katalis",
-          meta: { title: "Aktivasi akun KATALIS" },
-        },
         login: { Component: "@/components/admin/TampilanUtamaAdmin#LoginUtama" },
         penyimpanan: {
           Component: "@/components/admin/PenyimpananAdmin#default",

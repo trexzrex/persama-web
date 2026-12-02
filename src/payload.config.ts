@@ -19,12 +19,18 @@ import { Users } from "./collections/Users";
 import { PengaturanSitus } from "./globals/PengaturanSitus";
 import { productionCatalogEnabled } from "./lib/katalis-catalog-access";
 import { catalogEnabled } from "./lib/katalis-local";
+import { studentConfig } from "./lib/katalis-student-access";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
 const localKatalisCatalog = catalogEnabled();
-const r2Enabled = !localKatalisCatalog && Boolean(
+const katalisStudent = studentConfig();
+const localKatalisStudent = katalisStudent?.origin === 'http://127.0.0.1:3117';
+if (process.env.KATALIS_LOCAL_STUDENT === '1' && !localKatalisStudent) {
+  throw new Error('Mode akun siswa lokal hanya memakai PostgreSQL uji di loopback.');
+}
+const r2Enabled = !localKatalisCatalog && !localKatalisStudent && Boolean(
   process.env.R2_BUCKET &&
     process.env.R2_ACCESS_KEY_ID &&
     process.env.R2_SECRET_ACCESS_KEY &&
@@ -47,6 +53,11 @@ export default buildConfig({
       afterNavLinks: ["@/components/admin/IdentitasAdmin#TautanSitus"],
       views: {
         dashboard: { Component: "@/components/admin/TampilanUtamaAdmin#DashboardUtama" },
+        aktivasiKatalis: {
+          Component: "@/components/admin/AktivasiKatalis#default",
+          path: "/aktivasi-katalis",
+          meta: { title: "Aktivasi akun KATALIS" },
+        },
         login: { Component: "@/components/admin/TampilanUtamaAdmin#LoginUtama" },
         penyimpanan: {
           Component: "@/components/admin/PenyimpananAdmin#default",
@@ -91,7 +102,7 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URI || "",
-      ssl: { rejectUnauthorized: false },
+      ssl: localKatalisStudent ? false : katalisStudent?.ca ? { ca: katalisStudent.ca, rejectUnauthorized: true } : { rejectUnauthorized: false },
     },
   }),
   sharp,

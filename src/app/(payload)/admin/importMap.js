@@ -32,12 +32,13 @@ import { TautanSitus as TautanSitus_5b94ebf7692914683ee002f6273b2a11 } from '@/c
 import { default as default_d5ab553ec7cc80278e98efc71f86270a } from '@/components/admin/RingkasanAdmin'
 import { PengantarLogin as PengantarLogin_5b94ebf7692914683ee002f6273b2a11 } from '@/components/admin/IdentitasAdmin'
 import { TautanDashboard as TautanDashboard_5b94ebf7692914683ee002f6273b2a11 } from '@/components/admin/IdentitasAdmin'
-import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 import { DashboardUtama as DashboardUtama_4f7cd2075c5792844886e4928e9eb7a9 } from '@/components/admin/TampilanUtamaAdmin'
+import { default as default_968c53ac2b207743bba720784b019e5d } from '@/components/admin/AktivasiKatalis'
 import { LoginUtama as LoginUtama_4f7cd2075c5792844886e4928e9eb7a9 } from '@/components/admin/TampilanUtamaAdmin'
 import { default as default_1cf74e9d947d8622d8fe08441412ae57 } from '@/components/admin/PenyimpananAdmin'
 import { default as default_3d28e9131aed41eb717894177150fa8b } from '@/components/admin/LupaSandi'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
@@ -75,10 +76,11 @@ export const importMap = {
   "@/components/admin/RingkasanAdmin#default": default_d5ab553ec7cc80278e98efc71f86270a,
   "@/components/admin/IdentitasAdmin#PengantarLogin": PengantarLogin_5b94ebf7692914683ee002f6273b2a11,
   "@/components/admin/IdentitasAdmin#TautanDashboard": TautanDashboard_5b94ebf7692914683ee002f6273b2a11,
-  "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24,
   "@/components/admin/TampilanUtamaAdmin#DashboardUtama": DashboardUtama_4f7cd2075c5792844886e4928e9eb7a9,
+  "@/components/admin/AktivasiKatalis#default": default_968c53ac2b207743bba720784b019e5d,
   "@/components/admin/TampilanUtamaAdmin#LoginUtama": LoginUtama_4f7cd2075c5792844886e4928e9eb7a9,
   "@/components/admin/PenyimpananAdmin#default": default_1cf74e9d947d8622d8fe08441412ae57,
   "@/components/admin/LupaSandi#default": default_3d28e9131aed41eb717894177150fa8b,
-  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
+  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

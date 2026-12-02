@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, scryptSync } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { Pool } from 'pg';
@@ -24,42 +24,54 @@ const config = studentConfig({
 assert.ok(config, 'fixture configuration must be available');
 const admin = new Pool({ connectionString: config.databaseUri, ssl: false });
 
-test('an account logs in with the NIS and can change the password afterwards', async t => {
+test('only the exact registered and enabled NIS starts a session, even with a legacy password', async t => {
   const pool = studentPool(config);
-  const nis = `${Date.now()}`.slice(-10) + `${randomBytes(2).readUInt16BE(0)}`.padStart(5, '0');
+  const nis = `0${Date.now()}`;
+  const disabledNis = `1${Date.now()}`;
+  const unknownNis = `2${Date.now()}`;
   const nisDigest = studentDigest(key, 'nis', nis);
-  const newPassword = `rahasia-${randomBytes(8).toString('hex')}`;
-  const secondPassword = `lain-${randomBytes(8).toString('hex')}`;
+  const disabledDigest = studentDigest(key, 'nis', disabledNis);
+  const oldPassword = '654321';
+  const salt = randomBytes(16);
+  const hash = scryptSync(oldPassword, salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  const legacySession = randomBytes(32).toString('hex');
 
-  await admin.query('DELETE FROM katalis_private.student WHERE nis_digest = $1', [nisDigest]);
-  await admin.query('INSERT INTO katalis_private.student (nis_digest) VALUES ($1)', [nisDigest]);
   t.after(async () => {
-    await admin.query('DELETE FROM katalis_private.student WHERE nis_digest = $1', [nisDigest]);
+    await admin.query('DELETE FROM katalis_private.student WHERE nis_digest IN ($1, $2)', [nisDigest, disabledDigest]);
     await admin.end();
     await pool.end();
   });
+  const { rows: [{ id }] } = await admin.query(
+    'INSERT INTO katalis_private.student (nis_digest, password_hash) VALUES ($1, $2) RETURNING id',
+    [nisDigest, `${salt.toString('hex')}:${hash.toString('hex')}`]);
+  await admin.query('INSERT INTO katalis_private.student (nis_digest, enabled) VALUES ($1, false)', [disabledDigest]);
+  await admin.query('INSERT INTO katalis_private.session (digest, student_id) VALUES ($1, $2)',
+    [studentDigest(key, 'session', legacySession), id]);
 
-  assert.deepEqual(await studentOperation(pool, config, { action: 'login', nis, password: 'salah', ip: '127.0.0.1' }),
-    { status: 'invalid' });
-
-  const first = await studentOperation(pool, config, { action: 'login', nis, password: nis, ip: '127.0.0.1' });
-  assert.equal(first.status, 'ok');
-  assert.deepEqual(await studentOperation(pool, config, { action: 'session', session: first.session }), { status: 'ok' });
-
+  for (const [username, password] of [[nis, oldPassword], [nis, nis.slice(1)], [nis, `${nis}\n`], [Number(nis), Number(nis)],
+    [disabledNis, disabledNis], [unknownNis, unknownNis]]) {
+    assert.deepEqual(await studentOperation(pool, config, {
+      action: 'login', nis: username, password, ip: '127.0.0.1',
+    }), { status: 'invalid' });
+  }
+  assert.deepEqual(await studentOperation(pool, config, { action: 'session', session: legacySession }), { status: 'invalid' });
+  const deniedSessions = await admin.query('SELECT digest FROM katalis_private.session WHERE student_id = $1', [id]);
+  assert.deepEqual(deniedSessions.rows, [{ digest: studentDigest(key, 'session', legacySession) }]);
+  const login = await studentOperation(pool, config, { action: 'login', nis, password: nis, ip: '127.0.0.1' });
+  assert.equal(login.status, 'ok');
   assert.deepEqual(await studentOperation(pool, config, {
-    action: 'change', session: first.session, currentPassword: nis, newPassword,
-  }), { status: 'ok' });
-
-  assert.deepEqual(await studentOperation(pool, config, { action: 'session', session: first.session }), { status: 'invalid' });
-  assert.deepEqual(await studentOperation(pool, config, { action: 'login', nis, password: nis, ip: '127.0.0.1' }),
-    { status: 'invalid' });
-
-  const normal = await studentOperation(pool, config, { action: 'login', nis, password: newPassword, ip: '127.0.0.1' });
-  assert.equal(normal.status, 'ok');
-
-  assert.deepEqual(await studentOperation(pool, config, {
-    action: 'change', session: normal.session, currentPassword: newPassword, newPassword: secondPassword,
-  }), { status: 'ok' });
-  const second = await studentOperation(pool, config, { action: 'login', nis, password: secondPassword, ip: '127.0.0.1' });
-  assert.equal(second.status, 'ok');
+    action: 'change', session: login.session, currentPassword: nis, newPassword: '111111',
+  }), { status: 'invalid' });
+  assert.deepEqual(await studentOperation(pool, config, { action: 'session', session: login.session }), { status: 'ok' });
+  assert.deepEqual(await studentOperation(pool, config, { action: 'logout', session: login.session }), { status: 'ok' });
+  assert.deepEqual(await studentOperation(pool, config, { action: 'session', session: login.session }), { status: 'invalid' });
+  const again = await studentOperation(pool, config, { action: 'login', nis, password: nis, ip: '127.0.0.1' });
+  assert.equal(again.status, 'ok');
+  const expired = await studentOperation(pool, config, { action: 'login', nis, password: nis, ip: '127.0.0.1' });
+  assert.equal(expired.status, 'ok');
+  await admin.query('UPDATE katalis_private.session SET expires_at = now() WHERE digest = $1',
+    [studentDigest(key, 'nis-session', expired.session)]);
+  assert.deepEqual(await studentOperation(pool, config, { action: 'session', session: expired.session }), { status: 'invalid' });
+  await admin.query('UPDATE katalis_private.student SET enabled = false WHERE id = $1', [id]);
+  assert.deepEqual(await studentOperation(pool, config, { action: 'session', session: again.session }), { status: 'invalid' });
 });

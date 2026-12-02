@@ -224,7 +224,7 @@ def scan_pages(pages, extraction_warnings):
     strict, attendance_only = export_readiness(report)
     report["ready_for_export"] = strict
     report["ready_for_attendance_export"] = attendance_only
-    return report, ids
+    return report, students
 
 
 def check_private_path(path):
@@ -283,14 +283,14 @@ def digest_target(path):
     return target
 
 
-def write_digests(target, digests):
+def write_private_lines(target, lines):
     fd, temp_name = tempfile.mkstemp(prefix=".katalis-roster-", dir=target.parent)
     temp_path = Path(temp_name)
     try:
         with os.fdopen(fd, "w", encoding="ascii", newline="\n") as file:
             check_private_path(temp_path)
-            for digest in digests:
-                file.write(f"{digest}\n")
+            for line in lines:
+                file.write(f"{line}\n")
             file.flush()
             os.fsync(file.fileno())
         # Publish a complete file without clobbering a concurrent or existing target.
@@ -299,20 +299,28 @@ def write_digests(target, digests):
         temp_path.unlink()
 
 
-def export_digests(output_path, ids):
+def export_roster(output_path, students, include_names):
     key_hex = os.environ.get("KATALIS_STUDENT_KEY", "")
     if not re.fullmatch(r"[0-9A-Fa-f]{64}", key_hex):
         raise RosterError("KATALIS_STUDENT_KEY must contain exactly 64 hex characters.")
     target = digest_target(output_path)
     key = bytes.fromhex(key_hex)
-    digests = sorted(hmac.new(key, f"nis:{nis}".encode("ascii"), hashlib.sha256).hexdigest() for nis in ids)
-    write_digests(target, digests)
+    def digest(nis):
+        return hmac.new(key, f"nis:{nis}".encode("ascii"), hashlib.sha256).hexdigest()
+
+    if include_names:
+        lines = [json.dumps({"digest": digest(nis), "name": unicodedata.normalize("NFC", name)})
+                 for nis, name in students]
+    else:
+        lines = [digest(nis) for nis, _ in students]
+    write_private_lines(target, sorted(lines))
 
 
 def main():
     parser = PrivateArgumentParser(description="Validate the local attendance PDF; report counts only.")
     parser.add_argument("--pdf", type=Path, help="local PDF (default: Downloads/ABSENSI 2026-2027.pdf)")
-    parser.add_argument("--output", type=Path, help="new digest file under a private directory outside Git")
+    parser.add_argument("--output", type=Path, help="new output file under a private directory outside Git")
+    parser.add_argument("--include-names", action="store_true", help="export digest and official name as private JSONL")
     parser.add_argument(
         "--scope", choices=("strict", "attendance"), default="strict",
         help="strict requires every page to be an attendance table; attendance exports the rows from "
@@ -321,13 +329,15 @@ def main():
     args = parser.parse_args()
     try:
         pdf_path = args.pdf or Path.home() / "Downloads" / "ABSENSI 2026-2027.pdf"
-        report, ids = scan_pages(*extract_pages(pdf_path))
+        if args.include_names and not args.output:
+            parser.error("Named export requires an output file.")
+        report, students = scan_pages(*extract_pages(pdf_path))
         print(json.dumps(report, sort_keys=True))
         ready = report["ready_for_export"] if args.scope == "strict" else report["ready_for_attendance_export"]
         if not ready:
             return 1
         if args.output is not None:
-            export_digests(args.output, ids)
+            export_roster(args.output, students, args.include_names)
     except RosterError as exc:
         print(str(exc), file=sys.stderr)
         return 2

@@ -100,19 +100,18 @@ test('JSON cap checks streamed bytes and accepts a valid 30-stage result larger 
   assert.deepEqual(await (await call('{')).json(), { status: 'invalid-fields' });
 });
 
-test('application accepts exact group IDs, validates/whitelists the snapshot and preserves free-form names', async () => {
+test('application accepts exact group IDs and discards any caller-supplied student name', async () => {
   const { parseSubmission } = await import('../src/lib/katalis-registration-policy.ts');
   const body = {
     name: '  Aisyah Nur-Syifa  ', group: 'XII-G2', scheduleRevision: null,
     result: { status: 'conflict', dates: [{ name: 'Final', date: '2099-02-01', status: 'conflict', reason: 'lab', id: 145 }], private: true },
   };
   assert.deepEqual(parseSubmission(body), {
-    name: 'Aisyah Nur-Syifa', group: 'XII-G2', scheduleRevision: null,
+    group: 'XII-G2', scheduleRevision: null,
     result: { status: 'conflict', dates: [{ name: 'Final', date: '2099-02-01', status: 'conflict', reason: 'lab' }] },
   });
   for (const group of ['XI-G2', 'XIII-F1', 'XII-G3', 'xii-g2', ' XII-G2', 'XII-G2\n']) assert.equal(parseSubmission({ ...body, group }), null);
-  assert.ok(parseSubmission({ ...body, name: 'A'.repeat(120) }));
-  for (const name of ['A'.repeat(121), '   ', 'A\0B', 'A\nB', '\ud800']) assert.equal(parseSubmission({ ...body, name }), null);
+  assert.deepEqual(parseSubmission({ ...body, name: undefined }), parseSubmission(body));
   assert.equal(parseSubmission({ ...body, scheduleRevision: undefined }), null);
   assert.equal(parseSubmission({ ...body, result: { ...body.result, dates: [{ ...body.result.dates[0], date: '2099-02-29' }] } }), null);
 });

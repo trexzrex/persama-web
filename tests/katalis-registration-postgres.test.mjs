@@ -31,6 +31,7 @@ test('production registration transactions and reviewer isolation on freshly see
   await pool.query(await sql('katalis-catalog.sql'));
   await pool.query(await sql('katalis-student.sql'));
   await pool.query(await sql('katalis-registration.sql'));
+  await pool.query(await sql('katalis-student-name.sql'));
 
   const slug = 'lomba-uji-integrasi';
   const { rows: [{ id }] } = await pool.query(`INSERT INTO public.katalis_lomba
@@ -48,19 +49,21 @@ test('production registration transactions and reviewer isolation on freshly see
     KATALIS_STUDENT_DATABASE_URI: 'postgresql://fixture@not-connected.supabase.co:5432/postgres',
     KATALIS_STUDENT_DB_CA: 'never used',
   };
-  async function addStudent(digit) {
+  async function addStudent(digit, officialName) {
     const session = digit.repeat(64);
     const digest = studentDigest(env.KATALIS_STUDENT_KEY, SESSION_PURPOSE, session);
-    await pool.query(`WITH student AS (INSERT INTO katalis_private.student (nis_digest) VALUES ($1) RETURNING id)
-      INSERT INTO katalis_private.session (digest, student_id) SELECT $2, id FROM student`, [session, digest]);
+    await pool.query(`WITH student AS (INSERT INTO katalis_private.student (nis_digest, official_name) VALUES ($1, $3) RETURNING id)
+      INSERT INTO katalis_private.session (digest, student_id) SELECT $2, id FROM student`, [session, digest, officialName]);
     return session;
   }
-  const [first, second, third] = await Promise.all(['1', '2', '3'].map(addStudent));
+  const [first, second, third, unnamed] = await Promise.all([
+    addStudent('1', 'Nama Resmi Contoh'), addStudent('2', 'Nama Kedua'), addStudent('3', 'Nama Ketiga'), addStudent('4', null),
+  ]);
   const result = { status: 'unknown', dates: [
     { name: 'Penyisihan', date: '2099-02-01', status: 'clear', reason: 'Tidak bentrok' },
     { name: 'Final', date: null, status: 'unknown', reason: 'Tanggal belum diumumkan' },
   ] };
-  const submission = { action: 'submit', name: 'Nama Siswa Fiktif', group: 'X-G1', result, scheduleRevision: 'jadwal-uji-v1' };
+  const submission = { action: 'submit', group: 'X-G1', result, scheduleRevision: 'jadwal-uji-v1' };
   const call = async (session, payload = {}, settings = env) => {
     const request = new Request('https://persama.my.id/api/katalis/v1/pendaftaran', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.KATALIS_STUDENT_TOKEN}` },
@@ -73,12 +76,14 @@ test('production registration transactions and reviewer isolation on freshly see
   };
 
   const decisionsOff = { ...env, KATALIS_REGISTRATION_DECISIONS: undefined };
-  assert.deepEqual(await call(first, {}, decisionsOff), { status: 'open', deadline: '2099-01-05T16:00' });
+  assert.deepEqual(await call(first, {}, decisionsOff), { status: 'open', deadline: '2099-01-05T16:00', officialName: 'Nama Resmi Contoh' });
   assert.deepEqual(await call(first, { action: 'list', slug: undefined }, decisionsOff), { status: 'closed' });
   assert.deepEqual(await registrationReview(pool, { collection: 'users', id: 1 }, 1, false), { rows: [], nextPage: false });
   await pool.query(await sql('katalis-registration-decision.sql'));
 
-  assert.deepEqual(await call(first), { status: 'open', deadline: '2099-01-05T16:00' });
+  assert.deepEqual(await call(first), { status: 'open', deadline: '2099-01-05T16:00', officialName: 'Nama Resmi Contoh' });
+  assert.deepEqual(await call(unnamed), { status: 'name-missing' });
+  assert.deepEqual(await call(unnamed, { ...submission, name: 'Nama yang Dikirim' }), { status: 'name-missing' });
   assert.deepEqual(await call(first, { action: 'list', slug: undefined }), { status: 'listed', entries: [] });
   assert.deepEqual(await call('9'.repeat(64)), { status: 'invalid' });
   assert.deepEqual(await call(first, { ...submission, group: 'XI-G1' }), { status: 'invalid-fields' });
@@ -110,7 +115,9 @@ test('production registration transactions and reviewer isolation on freshly see
   }
   await pool.query(`UPDATE public.katalis_lomba_attendance_stages SET name = 'Penyisihan' WHERE id = 'one'`);
 
-  const [one, two] = await Promise.all([call(first, submission), call(first, { ...submission, group: 'X-A2' })]);
+  const [one, two] = await Promise.all([
+    call(first, { ...submission, name: 'Nama yang Dikirim' }), call(first, { ...submission, group: 'X-A2' }),
+  ]);
   assert.deepEqual(one, two);
   assert.equal(one.status, 'received');
   assert.equal(one.decision, 'pending');
@@ -118,7 +125,7 @@ test('production registration transactions and reviewer isolation on freshly see
   assert.deepEqual(Object.keys(one.receipt).sort(), ['group', 'receivedAt', 'result', 'scheduleRevision']);
   assert.deepEqual(one.receipt.result, result);
   assert.equal(one.receipt.scheduleRevision, 'jadwal-uji-v1');
-  assert.deepEqual(await call(second, { studentId: first }), { status: 'open', deadline: '2099-01-05T16:00' });
+  assert.deepEqual(await call(second, { studentId: first }), { status: 'open', deadline: '2099-01-05T16:00', officialName: 'Nama Kedua' });
   assert.deepEqual(await call(first, { action: 'list', slug: undefined }), { status: 'listed', entries: [
     { slug, title: 'Lomba Uji Integrasi', decision: 'pending' },
   ] });
@@ -130,7 +137,9 @@ test('production registration transactions and reviewer isolation on freshly see
   assert.equal(await registrationReview(pool, { collection: 'another', id: 1 }, 1, true), null);
   const review = await registrationReview(pool, { collection: 'users', id: 1 }, 1, true);
   assert.equal(review.rows.length, 1);
-  assert.equal(review.rows[0].name, 'Nama Siswa Fiktif');
+  await pool.query('UPDATE katalis_private.student SET official_name = $2 WHERE nis_digest = $1', [first, 'Nama Dikoreksi']);
+  assert.equal(review.rows[0].name, 'Nama Resmi Contoh');
+  assert.equal((await registrationReview(pool, { collection: 'users', id: 1 }, 1, true)).rows[0].name, 'Nama Resmi Contoh');
   assert.equal(review.rows[0].stagesChanged, false);
   assert.equal(Object.hasOwn(review.rows[0], 'student_id'), false);
   assert.deepEqual(review.rows[0].result, result);

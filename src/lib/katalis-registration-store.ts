@@ -1,6 +1,6 @@
 import type { DatabaseAdapter } from 'payload';
 
-import { matchingRegistrationStages, openRegistrationDeadline, registrationStageList,
+import { matchingRegistrationStages, openRegistrationDeadline, registrationStageList, validOfficialName,
   type RegistrationEnvelope, type RegistrationListItem, type RegistrationReply, type RegistrationResult } from './katalis-registration-policy';
 import { studentDigest } from './katalis-student-access';
 import { SESSION_PURPOSE } from './katalis-student-store';
@@ -81,7 +81,14 @@ export async function registrationOperation(pool: DatabaseAdapter['pool'], key: 
     // while the parent is locked (deleting an account must null that field).
     const deadline = openRegistrationDeadline({ ...contest, attendanceStages: stages }, now.getTime());
     if (!deadline) return { status: 'closed' };
-    if (envelope.action === 'status') return { status: 'open', deadline };
+    const { rows: [identity] } = await client.query<{ officialName: string | null }>(
+      'SELECT official_name AS "officialName" FROM katalis_private.student WHERE id = $1 AND clock_timestamp() < $2::timestamptz',
+      [account.id, account.expires],
+    );
+    if (!identity) return { status: 'invalid' };
+    const { officialName } = identity;
+    if (!validOfficialName(officialName)) return { status: 'name-missing' };
+    if (envelope.action === 'status') return { status: 'open', deadline, officialName };
     const { submission } = envelope;
     if (!submission) return { status: 'invalid-fields' };
     if (!registrationStageList(stages) || !matchingRegistrationStages(stages, submission.result)) return { status: 'changed' };
@@ -93,7 +100,7 @@ export async function registrationOperation(pool: DatabaseAdapter['pool'], key: 
       FROM (SELECT clock_timestamp() AS now) AS instant
       WHERE instant.now < $8::timestamptz AND instant.now < $9::timestamptz
       ON CONFLICT (student_id, contest_id) DO NOTHING RETURNING ${receiptProjection}`,
-      [account.id, contest.id, submission.name, submission.group, JSON.stringify(submission.result),
+      [account.id, contest.id, officialName, submission.group, JSON.stringify(submission.result),
         submission.scheduleRevision, contest.revision, `${deadline}:00+08:00`, account.expires],
     )).rows[0];
     // A competing insert can win while we wait on the unique constraint. A

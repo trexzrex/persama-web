@@ -13,10 +13,10 @@ export type RegistrationResult = { status: Outcome; dates: StageResult[] };
 export type RegistrationReceipt = { group: string; receivedAt: string; result: RegistrationResult; scheduleRevision: string | null };
 export type RegistrationDecision = 'pending' | 'approved';
 export type RegistrationListItem = { slug: string; title: string; decision: RegistrationDecision };
-export type RegistrationReply = { status: 'open'; deadline: string } |
+export type RegistrationReply = { status: 'open'; deadline: string; officialName: string } |
   { status: 'received'; receipt: RegistrationReceipt; decision?: RegistrationDecision } |
   { status: 'listed'; entries: RegistrationListItem[] } |
-  { status: 'closed' | 'invalid' | 'invalid-fields' | 'changed' };
+  { status: 'closed' | 'invalid' | 'invalid-fields' | 'changed' | 'name-missing' };
 export type RegistrationEnvelope = { session: string } & (
   { action: 'list' } | { slug: string; action: 'status' } |
   { slug: string; action: 'submit'; submission: ReturnType<typeof parseSubmission> }
@@ -30,6 +30,10 @@ function text(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length <= max && Boolean(value.trim()) && !unsafeText.test(value);
 }
 
+export function validOfficialName(value: unknown): value is string {
+  return text(value, 120) && value === value.trim() && /\p{L}/u.test(value);
+}
+
 function isOutcome(value: unknown): value is Outcome {
   return value === 'clear' || value === 'conflict' || value === 'unknown';
 }
@@ -39,8 +43,8 @@ export function registrationSlug(value: unknown): value is string {
 }
 
 export function parseSubmission(body: Record<string, unknown>) {
-  const { name, group, scheduleRevision, result } = body;
-  if (!text(name, 120) || typeof group !== 'string' || !groupFormat.test(group) || group !== group.trim() ||
+  const { group, scheduleRevision, result } = body;
+  if (typeof group !== 'string' || !groupFormat.test(group) || group !== group.trim() ||
       !(scheduleRevision === null || text(scheduleRevision, 120)) || !isRecord(result) || !isOutcome(result.status) ||
       !Array.isArray(result.dates) || result.dates.length === 0 || result.dates.length > 30) return null;
 
@@ -50,9 +54,7 @@ export function parseSubmission(body: Record<string, unknown>) {
         !isOutcome(stage.status) || !text(stage.reason, 500)) return null;
     dates.push({ name: stage.name, date: stage.date, status: stage.status, reason: stage.reason });
   }
-  const fullName = name.trim().normalize('NFC');
-  if (!text(fullName, 120)) return null;
-  return { name: fullName, group, scheduleRevision, result: { status: result.status, dates } };
+  return { group, scheduleRevision, result: { status: result.status, dates } };
 }
 
 export function registrationEnvelope(value: unknown): RegistrationEnvelope | 'invalid' | 'invalid-fields' {

@@ -476,7 +476,7 @@ export interface User {
   collection: 'users';
 }
 /**
- * Periksa sumber resmi, tautan daftar, dan tanggal wajib hadir sebelum terbit. Hanya jalur langsung ke penyelenggara tampil di KATALIS.
+ * Periksa sumber resmi dan tahap wajib hadir. Isi tenggat internal dan peninjau untuk membuka pengajuan setelah terbit.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "katalis-lomba".
@@ -504,6 +504,14 @@ export interface KatalisLomba {
    * Tanggal WITA, format YYYY-MM-DD. Contoh: 2026-11-20.
    */
   registrationDeadline: string;
+  /**
+   * Kosongkan untuk menutup pengajuan. Format YYYY-MM-DDTHH:mm, misalnya 2027-02-10T15:30. Pengajuan ditutup tepat pada jam tersebut.
+   */
+  applicationDeadline?: string | null;
+  /**
+   * Akun ini dapat melihat pengajuan beserta nama siswa. Penugasan berlaku setelah disimpan pada versi terbit.
+   */
+  applicationReviewer?: (number | null) | User;
   attendanceStages: {
     name: string;
     /**
@@ -842,6 +850,8 @@ export interface KatalisLombaSelect<T extends boolean = true> {
   registrationMode?: T;
   registrationUrl?: T;
   registrationDeadline?: T;
+  applicationDeadline?: T;
+  applicationReviewer?: T;
   attendanceStages?:
     | T
     | {

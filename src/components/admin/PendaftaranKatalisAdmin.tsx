@@ -1,0 +1,83 @@
+import { DefaultTemplate } from '@payloadcms/next/templates';
+import { notFound } from 'next/navigation';
+import type { AdminViewServerProps, TypedUser } from 'payload';
+
+import { registrationConfig } from '@/lib/katalis-registration-access';
+import { registrationReview, registrationReviewer } from '@/lib/katalis-registration-review';
+import { studentPool } from '@/lib/katalis-student-store';
+
+const path = '/admin/pendaftaran-katalis';
+const outcomes = {
+  clear: 'Tidak bentrok menurut jadwal',
+  conflict: 'Bentrok menurut jadwal',
+  unknown: 'Belum bisa dipastikan',
+};
+const wita = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Makassar', dateStyle: 'medium', timeStyle: 'short' });
+
+export async function TautanPendaftaranKatalis({ user }: { user?: TypedUser | null }) {
+  const settings = registrationConfig();
+  if (!settings || !user) return null;
+  // Keep unrelated admin screens usable if the student DB is unavailable.
+  const assigned = await registrationReviewer(studentPool(settings), user).catch(() => false);
+  return assigned ? <a className="persama-admin-storage-link" href={path}>Pengajuan KATALIS</a> : null;
+}
+
+export default async function PendaftaranKatalisAdmin({ initPageResult, params, searchParams, user }: AdminViewServerProps) {
+  const { req, permissions, visibleEntities, locale } = initPageResult;
+  const settings = registrationConfig();
+  if (!settings || !req.user || !user) notFound();
+  const requestedPage = searchParams?.halaman;
+  const page = typeof requestedPage === 'string' && /^[1-9]\d{0,5}$/.test(requestedPage) ? Number(requestedPage) : 1;
+  const review = await registrationReview(studentPool(settings), req.user, page);
+  if (!review) notFound();
+
+  return (
+    <DefaultTemplate i18n={req.i18n} locale={locale} params={params} payload={req.payload}
+      permissions={permissions} req={req} searchParams={searchParams} user={user} visibleEntities={visibleEntities}>
+      <div className="persama-admin-storage persama-admin-registration">
+        <header className="persama-admin-storage-head">
+          <div>
+            <h1>Pengajuan KATALIS</h1>
+            <p>Hasil di bawah ini disimpan saat siswa mengajukan. Pengajuan dan hasil cek jadwal bukan izin resmi sekolah.</p>
+          </div>
+        </header>
+        {review.rows.length === 0 ? <p>{page === 1 ? 'Belum ada pengajuan untuk lomba yang Anda tinjau.' : 'Tidak ada pengajuan di halaman ini.'}</p> : (
+          <section>
+            <h2 className="persama-admin-storage-judul">Pengajuan terbaru</h2>
+            <div className="persama-admin-storage-kartu">
+              {review.rows.map(receipt => (
+                <article key={receipt.id}>
+                  <h3>{receipt.name}</h3>
+                  <p>{receipt.contest} · {receipt.group}</p>
+                  <small>Diterima <time dateTime={receipt.receivedAt}>{wita.format(new Date(receipt.receivedAt))} WITA</time></small>
+                  <small>Revisi jadwal sekolah: {receipt.scheduleRevision ?? 'Tidak tersedia'}</small>
+                  {receipt.stagesChanged ? (
+                    <p className="persama-admin-storage-notice">Tahap terbit telah berubah atau lomba tidak lagi terbit. Periksa jadwal terbaru sebelum menindaklanjuti.</p>
+                  ) : receipt.contestRevised ? (
+                    <p className="persama-admin-storage-notice">Informasi lomba diperbarui setelah pengajuan. Tahap wajib hadir masih sama.</p>
+                  ) : null}
+                  <p>Hasil keseluruhan: <b>{outcomes[receipt.result.status]}</b></p>
+                  <details>
+                    <summary>Hasil per tahap wajib hadir</summary>
+                    <ol>
+                      {receipt.result.dates.map((stage, index) => (
+                        <li key={index}>{stage.name} ({stage.date ?? 'Tanggal belum diumumkan'}): {outcomes[stage.status]} — {stage.reason}</li>
+                      ))}
+                    </ol>
+                  </details>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+        {(page > 1 || review.nextPage) && (
+          <nav className="persama-admin-registration-pages" aria-label="Halaman pengajuan KATALIS">
+            {page > 1 && <a className="persama-admin-storage-link" href={`${path}?halaman=${page - 1}`} rel="prev">Sebelumnya</a>}
+            <span>Halaman {page}</span>
+            {review.nextPage && <a className="persama-admin-storage-link" href={`${path}?halaman=${page + 1}`} rel="next">Berikutnya</a>}
+          </nav>
+        )}
+      </div>
+    </DefaultTemplate>
+  );
+}

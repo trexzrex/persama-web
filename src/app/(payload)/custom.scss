@@ -248,6 +248,9 @@ html[data-theme='light'] { --theme-bg: #fafbfb; --theme-elevation-500: #526760; 
 .persama-admin-storage-kartu .persama-admin-storage-waktu { font-size: 1.0625rem; }
 .persama-admin-storage-kartu small { line-height: 1.5; color: var(--theme-elevation-500); }
 .persama-admin-storage-notice { margin: 1rem 0 0; padding: 0.875rem 1rem; border: 1px solid #f0c36b; border-radius: 0.75rem; background: #fdf6e3; color: #6b4a00; }
+.persama-admin-registration .persama-admin-storage-kartu article { overflow-wrap: anywhere; }
+.persama-admin-registration summary { min-block-size: 24px; cursor: pointer; }
+.persama-admin-registration-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-block-start: 1.5rem; }
 .persama-admin-table-wrap {
   max-inline-size: 100%;
   overflow: auto;

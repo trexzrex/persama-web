@@ -20,12 +20,14 @@ import { PengaturanSitus } from "./globals/PengaturanSitus";
 import { productionCatalogEnabled } from "./lib/katalis-catalog-access";
 import { applicationEnabled, APPLICATION_DATABASE, catalogEnabled } from "./lib/katalis-local";
 import { studentConfig } from "./lib/katalis-student-access";
+import { registrationConfig } from "./lib/katalis-registration-access";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
 const localKatalisApplication = applicationEnabled();
 const katalisStudent = studentConfig();
+const liveKatalisRegistration = Boolean(registrationConfig());
 if ((process.env.KATALIS_LOCAL_APPLICATION === '1' || process.env.DATABASE_URI === APPLICATION_DATABASE) &&
     (!localKatalisApplication || !katalisStudent)) {
   throw new Error('Mode pengajuan uji membutuhkan kedua flag, kredensial siswa uji, dan database katalis_application_test di loopback.');
@@ -54,7 +56,7 @@ export default buildConfig({
       },
       beforeLogin: ["@/components/admin/IdentitasAdmin#PengantarLogin"],
       beforeDashboard: ["@/components/admin/RingkasanAdmin"],
-      beforeNavLinks: ["@/components/admin/IdentitasAdmin#TautanDashboard"],
+      beforeNavLinks: ["@/components/admin/IdentitasAdmin#TautanDashboard", ...(liveKatalisRegistration ? ["@/components/admin/PendaftaranKatalisAdmin#TautanPendaftaranKatalis"] : [])],
       afterNavLinks: ["@/components/admin/IdentitasAdmin#TautanSitus"],
       views: {
         dashboard: { Component: "@/components/admin/TampilanUtamaAdmin#DashboardUtama" },
@@ -74,6 +76,13 @@ export default buildConfig({
             Component: "@/components/admin/PengajuanUjiAdmin#default",
             path: "/pengajuan-uji",
             meta: { title: "Pengajuan Uji KATALIS" },
+          },
+        } : {}),
+        ...(liveKatalisRegistration ? {
+          pendaftaranKatalis: {
+            Component: "@/components/admin/PendaftaranKatalisAdmin#default",
+            path: "/pendaftaran-katalis",
+            meta: { title: "Pengajuan KATALIS", robots: "noindex, nofollow" },
           },
         } : {}),
       },
@@ -98,7 +107,7 @@ export default buildConfig({
     Ekstrakurikuler,
     Media,
     Users,
-    ...(localKatalisCatalog || localKatalisApplication || productionCatalogEnabled() ? [KatalisLomba] : []),
+    ...(localKatalisCatalog || localKatalisApplication || productionCatalogEnabled() || liveKatalisRegistration ? [KatalisLomba] : []),
   ],
   globals: [PengaturanSitus],
   editor: lexicalEditor(),

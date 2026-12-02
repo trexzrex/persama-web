@@ -1,31 +1,23 @@
-import type { Access, CollectionConfig } from "payload";
+import { ValidationError, type Access, type CollectionConfig, type Field } from "payload";
 import { array as validateArray } from "payload/shared";
 
 import { applicationEnabled, APPLICATION_SLUG, catalogEnabled } from "../lib/katalis-local";
+import { isCalendarDate, isHttpsUrl, isKatalisSlug } from "../lib/katalis-catalog-fields";
+import { registrationConfig } from "../lib/katalis-registration-access";
+import { registrationReviewerId, registrationSettingError, validRegistrationDeadline } from "../lib/katalis-registration-policy";
 
-const dateFormat = /^\d{4}-\d{2}-\d{2}$/;
-const slugFormat = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const exampleSlugs = ["tantangan-inovasi-kimia", "tantangan-poster-sains"];
-
-export function isKatalisSlug(value: string) {
-  return value.length <= 80 && slugFormat.test(value) && !exampleSlugs.includes(value);
-}
-
-export function isCalendarDate(value: unknown) {
-  if (typeof value !== "string" || !dateFormat.test(value)) return false;
-  const parsed = new Date(value);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
-
-export function isHttpsUrl(value: unknown) {
-  if (typeof value !== "string" || !value.startsWith("https://")) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password;
-  } catch {
-    return false;
-  }
-}
+const registrationEnabled = Boolean(registrationConfig());
+const registrationFields: Field[] = [
+  {
+    name: 'applicationDeadline', label: 'Tenggat pengajuan lewat sekolah (WITA)', type: 'text', maxLength: 16,
+    admin: { description: 'Kosongkan untuk menutup pengajuan. Format YYYY-MM-DDTHH:mm, misalnya 2027-02-10T15:30. Pengajuan ditutup tepat pada jam tersebut.' },
+    validate: (value: unknown) => value == null || value === '' || validRegistrationDeadline(value) || 'Gunakan YYYY-MM-DDTHH:mm dalam WITA.',
+  },
+  {
+    name: 'applicationReviewer', label: 'Admin peninjau pengajuan', type: 'relationship', relationTo: 'users', index: true,
+    admin: { description: 'Akun ini dapat melihat pengajuan beserta nama siswa. Penugasan berlaku setelah disimpan pada versi terbit.' },
+  },
+];
 
 const pengelolaKatalog: Access = ({ req: { user } }) => {
   if (catalogEnabled()) return Boolean(user);
@@ -42,7 +34,8 @@ export const KatalisLomba: CollectionConfig = {
     defaultColumns: ["title", "registrationDeadline", "_status"],
     description: catalogEnabled()
       ? "Gunakan data fiktif untuk uji lokal. Simpan draf untuk memeriksa isinya sebelum terbit."
-      : "Kedua jalur tampil di KATALIS setelah terbit. Jalur lewat sekolah hanya menampilkan informasi dan cek jadwal. Periksa tautan resmi dan tanggal wajib hadir sebelum terbit.",
+      : registrationEnabled ? "Periksa sumber resmi dan tahap wajib hadir. Isi tenggat internal dan peninjau untuk membuka pengajuan setelah terbit."
+        : "Kedua jalur tampil di KATALIS setelah terbit. Jalur lewat sekolah menampilkan informasi dan cek jadwal. Periksa tautan resmi dan tanggal wajib hadir sebelum terbit.",
   },
   access: {
     create: pengelolaKatalog,
@@ -55,6 +48,23 @@ export const KatalisLomba: CollectionConfig = {
     access: {
       create: () => false, update: () => false, delete: () => false, readVersions: () => false,
       read: ({ req: { user } }) => user ? { slug: { equals: APPLICATION_SLUG } } : false,
+    },
+  } satisfies Partial<CollectionConfig> : {}),
+  ...(registrationEnabled ? {
+    hooks: {
+      beforeChange: [async ({ data, originalDoc, req }) => {
+        const merged = { ...originalDoc, ...data };
+        const assigned = merged.applicationReviewer;
+        const reviewer = assigned && typeof assigned === 'object' ? assigned.id : assigned;
+        const issue = registrationSettingError({ ...merged, applicationReviewer: reviewer });
+        if (issue) throw new ValidationError({ collection: 'katalis-lomba', errors: [{ path: issue.field, message: issue.message }] });
+        if (reviewer != null && (!registrationReviewerId(reviewer) || !await req.payload.findByID({
+          collection: 'users', id: reviewer, req, depth: 0, disableErrors: true, select: { nama: true },
+        }))) {
+          throw new ValidationError({ collection: 'katalis-lomba', errors: [{ path: 'applicationReviewer', message: 'Pilih akun admin yang masih ada.' }] });
+        }
+        return data;
+      }],
     },
   } satisfies Partial<CollectionConfig> : {}),
   versions: { drafts: true, maxPerDoc: 20 },
@@ -92,6 +102,7 @@ export const KatalisLomba: CollectionConfig = {
       admin: { description: "Tanggal WITA, format YYYY-MM-DD. Contoh: 2026-11-20." },
       validate: (value: unknown) => isCalendarDate(value) || "Masukkan tanggal yang valid dengan format YYYY-MM-DD.",
     },
+    ...(registrationEnabled ? registrationFields : []),
     {
       name: "attendanceStages", label: "Tanggal wajib hadir", type: "array", required: true, minRows: 1, maxRows: 30,
       labels: { singular: "Tahap", plural: "Tahap" },

@@ -29,6 +29,7 @@ import { default as default_67a7e56fb3d534ad1523b02652293057 } from '@/component
 import { IkonAdmin as IkonAdmin_5b94ebf7692914683ee002f6273b2a11 } from '@/components/admin/IdentitasAdmin'
 import { LogoAdmin as LogoAdmin_5b94ebf7692914683ee002f6273b2a11 } from '@/components/admin/IdentitasAdmin'
 import { TautanSitus as TautanSitus_5b94ebf7692914683ee002f6273b2a11 } from '@/components/admin/IdentitasAdmin'
+import { TautanPendaftaranKatalis as TautanPendaftaranKatalis_453891766278661e06e6f4e761dc89f5 } from '@/components/admin/PendaftaranKatalisAdmin'
 import { default as default_d5ab553ec7cc80278e98efc71f86270a } from '@/components/admin/RingkasanAdmin'
 import { PengantarLogin as PengantarLogin_5b94ebf7692914683ee002f6273b2a11 } from '@/components/admin/IdentitasAdmin'
 import { TautanDashboard as TautanDashboard_5b94ebf7692914683ee002f6273b2a11 } from '@/components/admin/IdentitasAdmin'
@@ -37,6 +38,7 @@ import { LoginUtama as LoginUtama_4f7cd2075c5792844886e4928e9eb7a9 } from '@/com
 import { default as default_1cf74e9d947d8622d8fe08441412ae57 } from '@/components/admin/PenyimpananAdmin'
 import { default as default_3d28e9131aed41eb717894177150fa8b } from '@/components/admin/LupaSandi'
 import { default as default_d6da483086111dc69ce5de813445a507 } from '@/components/admin/PengajuanUjiAdmin'
+import { default as default_453891766278661e06e6f4e761dc89f5 } from '@/components/admin/PendaftaranKatalisAdmin'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -76,11 +78,13 @@ export const importMap = {
   "@/components/admin/RingkasanAdmin#default": default_d5ab553ec7cc80278e98efc71f86270a,
   "@/components/admin/IdentitasAdmin#PengantarLogin": PengantarLogin_5b94ebf7692914683ee002f6273b2a11,
   "@/components/admin/IdentitasAdmin#TautanDashboard": TautanDashboard_5b94ebf7692914683ee002f6273b2a11,
+  "@/components/admin/PendaftaranKatalisAdmin#TautanPendaftaranKatalis": TautanPendaftaranKatalis_453891766278661e06e6f4e761dc89f5,
   "@/components/admin/TampilanUtamaAdmin#DashboardUtama": DashboardUtama_4f7cd2075c5792844886e4928e9eb7a9,
   "@/components/admin/TampilanUtamaAdmin#LoginUtama": LoginUtama_4f7cd2075c5792844886e4928e9eb7a9,
   "@/components/admin/PenyimpananAdmin#default": default_1cf74e9d947d8622d8fe08441412ae57,
   "@/components/admin/LupaSandi#default": default_3d28e9131aed41eb717894177150fa8b,
   "@/components/admin/PengajuanUjiAdmin#default": default_d6da483086111dc69ce5de813445a507,
+  "@/components/admin/PendaftaranKatalisAdmin#default": default_453891766278661e06e6f4e761dc89f5,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

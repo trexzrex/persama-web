@@ -1,4 +1,4 @@
-BEGIN;
+﻿BEGIN;
 
 CREATE SCHEMA IF NOT EXISTS katalis_private;
 REVOKE ALL ON SCHEMA katalis_private FROM PUBLIC;
@@ -7,7 +7,6 @@ CREATE TABLE IF NOT EXISTS katalis_private.student (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   nis_digest text NOT NULL UNIQUE CHECK (nis_digest ~ '^[0-9a-f]{64}$'),
   password_hash text,
-  must_change boolean NOT NULL DEFAULT true,
   enabled boolean NOT NULL DEFAULT true
 );
 

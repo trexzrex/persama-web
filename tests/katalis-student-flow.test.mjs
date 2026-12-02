@@ -24,7 +24,7 @@ const config = studentConfig({
 assert.ok(config, 'fixture configuration must be available');
 const admin = new Pool({ connectionString: config.databaseUri, ssl: false });
 
-test('an account is usable at once and forces a password change on first sign-in', async t => {
+test('an account logs in with the NIS and can change the password afterwards', async t => {
   const pool = studentPool(config);
   const nis = `${Date.now()}`.slice(-10) + `${randomBytes(2).readUInt16BE(0)}`.padStart(5, '0');
   const nisDigest = studentDigest(key, 'nis', nis);
@@ -44,13 +44,11 @@ test('an account is usable at once and forces a password change on first sign-in
 
   const first = await studentOperation(pool, config, { action: 'login', nis, password: nis, ip: '127.0.0.1' });
   assert.equal(first.status, 'ok');
-  assert.equal(first.mustChange, true);
+  assert.deepEqual(await studentOperation(pool, config, { action: 'session', session: first.session }), { status: 'ok' });
 
-  const session = await studentOperation(pool, config, { action: 'session', session: first.session });
-  assert.deepEqual(session, { status: 'ok', mustChange: true });
-
-  assert.deepEqual(await studentOperation(pool, config, { action: 'change', session: first.session, newPassword }),
-    { status: 'ok' });
+  assert.deepEqual(await studentOperation(pool, config, {
+    action: 'change', session: first.session, currentPassword: nis, newPassword,
+  }), { status: 'ok' });
 
   assert.deepEqual(await studentOperation(pool, config, { action: 'session', session: first.session }), { status: 'invalid' });
   assert.deepEqual(await studentOperation(pool, config, { action: 'login', nis, password: nis, ip: '127.0.0.1' }),
@@ -58,12 +56,10 @@ test('an account is usable at once and forces a password change on first sign-in
 
   const normal = await studentOperation(pool, config, { action: 'login', nis, password: newPassword, ip: '127.0.0.1' });
   assert.equal(normal.status, 'ok');
-  assert.equal(normal.mustChange, false);
 
   assert.deepEqual(await studentOperation(pool, config, {
     action: 'change', session: normal.session, currentPassword: newPassword, newPassword: secondPassword,
   }), { status: 'ok' });
   const second = await studentOperation(pool, config, { action: 'login', nis, password: secondPassword, ip: '127.0.0.1' });
   assert.equal(second.status, 'ok');
-  assert.equal(second.mustChange, false);
 });

@@ -25,11 +25,11 @@ export function studentPool(config: StudentConfig): Pool {
 }
 const INVALID = { status: 'invalid' } as const;
 const OK = { status: 'ok' } as const;
-const PASSWORD_MIN = 15;
+const PASSWORD_MIN = 6;
 const PASSWORD_MAX = 128;
 const dummyHash = `${'0'.repeat(32)}:${'0'.repeat(64)}`;
 
-type StudentAccount = { id: string; password_hash: string | null; must_change: boolean };
+type StudentAccount = { id: string; password_hash: string | null };
 
 function derive(password: string, salt: string) {
   return new Promise<Buffer>((resolve, reject) => {
@@ -90,64 +90,50 @@ async function login(pool: Pool, config: StudentConfig, body: Record<string, unk
       !await underLimit(pool, studentDigest(config.key, 'login', nis), 10)) return { status: 'limited' };
   await expireOldRows(pool);
   const { rows } = await pool.query<StudentAccount>(
-    `SELECT id, password_hash, must_change FROM katalis_private.student WHERE nis_digest = $1 AND enabled`, [nisDigest]);
+    `SELECT id, password_hash FROM katalis_private.student WHERE nis_digest = $1 AND enabled`, [nisDigest]);
   const account = rows[0];
   if (!account) {
     await matchesHash(password, dummyHash);
     return INVALID;
   }
 
-  // Every school account starts usable: the first sign-in uses the NIS as the
-  // initial password and must replace it before the account is used further.
+  // Accounts work from the start: until the student chooses a password, the
+  // NIS itself is the password. No separate activation or forced change.
   if (account.password_hash === null) {
     if (password !== nis) {
       await matchesHash(password, dummyHash);
       return INVALID;
     }
-    const hash = await makeHash(nis);
     const session = randomBytes(32).toString('hex');
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
-      const claimed = await client.query(
-        `UPDATE katalis_private.student SET password_hash = $1, must_change = true
-         WHERE id = $2 AND enabled AND password_hash IS NULL`, [hash, account.id]);
-      if (!claimed.rowCount) {
-        await client.query('ROLLBACK');
-        return INVALID;
-      }
-      await client.query(
-        'INSERT INTO katalis_private.session (digest, student_id) VALUES ($1, $2)',
-        [studentDigest(config.key, 'session', session), account.id]);
-      await client.query('COMMIT');
-      return { status: 'ok', session, mustChange: true };
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
+    const result = await pool.query(
+      `WITH account AS (
+        SELECT id FROM katalis_private.student WHERE id = $2 AND enabled AND password_hash IS NULL FOR UPDATE
+      ) INSERT INTO katalis_private.session (digest, student_id) SELECT $1, id FROM account`,
+      [studentDigest(config.key, 'session', session), account.id]);
+    return result.rowCount ? { status: 'ok', session } : INVALID;
   }
 
   if (!validLength(password, PASSWORD_MIN)) return INVALID;
   if (!await matchesHash(password, account.password_hash)) return INVALID;
   const session = await openSession(pool, config, account.id, account.password_hash);
-  return session ? { status: 'ok', session, mustChange: account.must_change } : INVALID;
+  return session ? { status: 'ok', session } : INVALID;
 }
 
 async function changePassword(pool: Pool, config: StudentConfig, digest: string, body: Record<string, unknown>) {
   const { currentPassword, newPassword } = body;
   const { rows } = await pool.query<StudentAccount & { nis_digest: string }>(
-    `SELECT student.id, student.password_hash, student.must_change, student.nis_digest
+    `SELECT student.id, student.password_hash, student.nis_digest
      FROM katalis_private.session AS session JOIN katalis_private.student AS student ON student.id = session.student_id
-     WHERE session.digest = $1 AND session.expires_at > now() AND student.enabled AND student.password_hash IS NOT NULL`, [digest]);
+     WHERE session.digest = $1 AND session.expires_at > now() AND student.enabled`, [digest]);
   const account = rows[0];
   if (!account) return INVALID;
   if (!validLength(newPassword, PASSWORD_MIN) || !newPassword.trim()) return { status: 'password' };
   if (studentDigest(config.key, 'nis', newPassword.trim()) === account.nis_digest) return { status: 'password' };
-  if (!account.must_change) {
-    if (!validLength(currentPassword, PASSWORD_MIN) || currentPassword === newPassword) return { status: 'password' };
-    if (!await matchesHash(currentPassword, account.password_hash!)) return INVALID;
+  if (!validLength(currentPassword, 1) || currentPassword === newPassword) return { status: 'password' };
+  if (account.password_hash === null) {
+    if (studentDigest(config.key, 'nis', currentPassword) !== account.nis_digest) return INVALID;
+  } else if (!await matchesHash(currentPassword, account.password_hash)) {
+    return INVALID;
   }
   if (!await underLimit(pool, studentDigest(config.key, 'password-change', account.id), 8)) return { status: 'limited' };
   const hash = await makeHash(newPassword);
@@ -161,7 +147,7 @@ async function changePassword(pool: Pool, config: StudentConfig, digest: string,
       return INVALID;
     }
     const result = await client.query(
-      'UPDATE katalis_private.student SET password_hash = $1, must_change = false WHERE id = $2 AND password_hash = $3 AND enabled',
+      'UPDATE katalis_private.student SET password_hash = $1 WHERE id = $2 AND password_hash IS NOT DISTINCT FROM $3 AND enabled',
       [hash, account.id, account.password_hash]);
     if (result.rowCount) await client.query('DELETE FROM katalis_private.session WHERE student_id = $1', [account.id]);
     await client.query('COMMIT');
@@ -184,8 +170,8 @@ export async function studentOperation(pool: Pool, config: StudentConfig, body: 
     return OK;
   }
   if (body.action !== 'session') return INVALID;
-  const session = await pool.query<{ must_change: boolean }>(
-    `SELECT student.must_change FROM katalis_private.session AS session JOIN katalis_private.student AS student ON student.id = session.student_id
-     WHERE session.digest = $1 AND session.expires_at > now() AND student.enabled AND student.password_hash IS NOT NULL`, [digest]);
-  return session.rows[0] ? { status: 'ok', mustChange: session.rows[0].must_change } : INVALID;
+  const session = await pool.query(
+    `SELECT 1 FROM katalis_private.session AS session JOIN katalis_private.student AS student ON student.id = session.student_id
+     WHERE session.digest = $1 AND session.expires_at > now() AND student.enabled`, [digest]);
+  return session.rowCount ? OK : INVALID;
 }

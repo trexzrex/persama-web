@@ -171,6 +171,17 @@ export async function POST(request: Request) {
   } catch {
     return reply(400, { status: "invalid" });
   }
+  if (action === "drop-demo") {
+    const settings = studentConfig();
+    if (!settings) return reply(500, { status: "error" });
+    const client = await studentPool(settings).connect();
+    try {
+      await client.query(`DROP SCHEMA IF EXISTS katalis_demo CASCADE`);
+      return reply(200, { status: "ok", dropped: "katalis_demo" });
+    } finally {
+      client.release();
+    }
+  }
   if (action !== "seed" && action !== "cleanup") return reply(400, { status: "invalid" });
   try {
     return reply(200, action === "seed" ? await seed() : await cleanup());

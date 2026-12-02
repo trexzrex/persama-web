@@ -18,14 +18,19 @@ import { Tabloid } from "./collections/Tabloid";
 import { Users } from "./collections/Users";
 import { PengaturanSitus } from "./globals/PengaturanSitus";
 import { productionCatalogEnabled } from "./lib/katalis-catalog-access";
-import { catalogEnabled } from "./lib/katalis-local";
+import { applicationEnabled, APPLICATION_DATABASE, catalogEnabled } from "./lib/katalis-local";
 import { studentConfig } from "./lib/katalis-student-access";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
-const localKatalisCatalog = catalogEnabled();
+const localKatalisApplication = applicationEnabled();
 const katalisStudent = studentConfig();
+if ((process.env.KATALIS_LOCAL_APPLICATION === '1' || process.env.DATABASE_URI === APPLICATION_DATABASE) &&
+    (!localKatalisApplication || !katalisStudent)) {
+  throw new Error('Mode pengajuan uji membutuhkan kedua flag, kredensial siswa uji, dan database katalis_application_test di loopback.');
+}
+const localKatalisCatalog = catalogEnabled();
 const localKatalisStudent = katalisStudent?.origin === 'http://127.0.0.1:3117';
 if (process.env.KATALIS_LOCAL_STUDENT === '1' && !localKatalisStudent) {
   throw new Error('Mode akun siswa lokal hanya memakai PostgreSQL uji di loopback.');
@@ -64,6 +69,13 @@ export default buildConfig({
           path: "/forgot",
           meta: { title: "Lupa Kata Sandi" },
         },
+        ...(localKatalisApplication ? {
+          pengajuanUji: {
+            Component: "@/components/admin/PengajuanUjiAdmin#default",
+            path: "/pengajuan-uji",
+            meta: { title: "Pengajuan Uji KATALIS" },
+          },
+        } : {}),
       },
     },
     importMap: {
@@ -86,7 +98,7 @@ export default buildConfig({
     Ekstrakurikuler,
     Media,
     Users,
-    ...(localKatalisCatalog || productionCatalogEnabled() ? [KatalisLomba] : []),
+    ...(localKatalisCatalog || localKatalisApplication || productionCatalogEnabled() ? [KatalisLomba] : []),
   ],
   globals: [PengaturanSitus],
   editor: lexicalEditor(),

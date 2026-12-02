@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { Pool } from 'pg';
 
 registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './katalis-student-access' || specifier === '../src/lib/katalis-student-access') {
+  if (specifier === './katalis-local' || specifier === './katalis-student-access') {
     return next(`${specifier}.ts`, context);
   }
   return next(specifier, context);

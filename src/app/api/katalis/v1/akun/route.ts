@@ -1,11 +1,13 @@
 import { authorizedStudentService, studentConfig } from '@/lib/katalis-student-access';
 import { studentOperation, studentPool } from '@/lib/katalis-student-store';
+import { applicationEnabled, applicationRequestAllowed } from '@/lib/katalis-local';
 
 function reply(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(request: Request) {
+  if (applicationEnabled() && !applicationRequestAllowed(request)) return reply({ status: 'unavailable' }, 404);
   const settings = studentConfig();
   if (!settings || !authorizedStudentService(request.headers.get('authorization'), settings)) return reply({ status: 'unavailable' }, 404);
   const length = Number(request.headers.get('content-length'));

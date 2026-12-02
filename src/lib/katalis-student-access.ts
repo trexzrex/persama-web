@@ -1,5 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
+import { applicationEnabled, APPLICATION_DATABASE, APPLICATION_ORIGIN } from './katalis-local';
+
 const fixtureDatabase = 'postgresql://katalis_fixture@127.0.0.1:55431/katalis_student_test?sslmode=disable';
 export const STUDENT_PROOF = /^[a-f0-9]{64}$/;
 export const STUDENT_NIS = /^[0-9]{1,20}$/;
@@ -11,6 +13,9 @@ export function studentConfig(env = process.env) {
   if (!token || !key || ![token, key].every(value => STUDENT_PROOF.test(value))) return null;
   if (new Set([token, key, env.KATALIS_CATALOG_TOKEN]).size !== 3) return null;
   const configuration = { token, key };
+  if (env.KATALIS_LOCAL_APPLICATION === '1' || env.DATABASE_URI === APPLICATION_DATABASE) {
+    return applicationEnabled(env) ? { ...configuration, origin: APPLICATION_ORIGIN, ca: null, databaseUri: APPLICATION_DATABASE } : null;
+  }
   if (env.NODE_ENV === 'production' && env.VERCEL_ENV === 'production' && env.KATALIS_LOCAL_STUDENT !== '1' && env.KATALIS_STUDENT_LIVE === '1') {
     // Student writes need a session connection of their own: the shared Payload
     // pool may use a transaction pooler, where BEGIN and row locks are unsafe.

@@ -1,4 +1,4 @@
-﻿import { default as default_d7700e2a5ab443bb55dbf4bc80f9573b } from '@/components/admin/SelPeriode'
+import { default as default_d7700e2a5ab443bb55dbf4bc80f9573b } from '@/components/admin/SelPeriode'
 import { default as default_f6a78a00824076b43fc31621711ccfba } from '@/components/admin/DivisiBertingkat'
 import { default as default_7b24c6eb6b3b9fd52129d0ff3946098d } from '@/components/admin/TanggalEvent'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -36,6 +36,7 @@ import { DashboardUtama as DashboardUtama_4f7cd2075c5792844886e4928e9eb7a9 } fro
 import { LoginUtama as LoginUtama_4f7cd2075c5792844886e4928e9eb7a9 } from '@/components/admin/TampilanUtamaAdmin'
 import { default as default_1cf74e9d947d8622d8fe08441412ae57 } from '@/components/admin/PenyimpananAdmin'
 import { default as default_3d28e9131aed41eb717894177150fa8b } from '@/components/admin/LupaSandi'
+import { default as default_d6da483086111dc69ce5de813445a507 } from '@/components/admin/PengajuanUjiAdmin'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -79,6 +80,7 @@ export const importMap = {
   "@/components/admin/TampilanUtamaAdmin#LoginUtama": LoginUtama_4f7cd2075c5792844886e4928e9eb7a9,
   "@/components/admin/PenyimpananAdmin#default": default_1cf74e9d947d8622d8fe08441412ae57,
   "@/components/admin/LupaSandi#default": default_3d28e9131aed41eb717894177150fa8b,
+  "@/components/admin/PengajuanUjiAdmin#default": default_d6da483086111dc69ce5de813445a507,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

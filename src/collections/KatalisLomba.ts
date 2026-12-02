@@ -1,7 +1,7 @@
 import type { Access, CollectionConfig } from "payload";
 import { array as validateArray } from "payload/shared";
 
-import { catalogEnabled } from "../lib/katalis-local";
+import { applicationEnabled, APPLICATION_SLUG, catalogEnabled } from "../lib/katalis-local";
 
 const dateFormat = /^\d{4}-\d{2}-\d{2}$/;
 const slugFormat = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -51,6 +51,12 @@ export const KatalisLomba: CollectionConfig = {
     delete: pengelolaKatalog,
     readVersions: pengelolaKatalog,
   },
+  ...(applicationEnabled() ? {
+    access: {
+      create: () => false, update: () => false, delete: () => false, readVersions: () => false,
+      read: ({ req: { user } }) => user ? { slug: { equals: APPLICATION_SLUG } } : false,
+    },
+  } satisfies Partial<CollectionConfig> : {}),
   versions: { drafts: true, maxPerDoc: 20 },
   fields: [
     { name: "title", label: "Judul lomba", type: "text", required: true, maxLength: 140 },

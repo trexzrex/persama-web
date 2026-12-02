@@ -2,7 +2,7 @@ import config from "@payload-config";
 import { getPayload } from "payload";
 
 import { isCalendarDate, isHttpsUrl, isKatalisSlug } from "../collections/KatalisLomba";
-import { catalogEnabled } from "./katalis-local";
+import { applicationEnabled, applicationRequestAllowed, APPLICATION_SLUG, catalogEnabled } from "./katalis-local";
 import { authorizeCatalog, productionCatalogEnabled } from "./katalis-catalog-access";
 
 function json(data: unknown, status = 200) {
@@ -23,13 +23,16 @@ function publicStages(value: unknown) {
 }
 
 export async function readKatalisCatalog(request: Request, slug?: string) {
+  const application = applicationEnabled();
   const production = productionCatalogEnabled();
   if (production && !authorizeCatalog(request.headers.get("authorization"))) {
     return json({ error: "Akses katalog ditolak." }, 401);
   }
-  if ((!production && !catalogEnabled()) || (slug !== undefined && !isKatalisSlug(slug))) {
+  if ((!production && !application && !catalogEnabled()) || (slug !== undefined && !isKatalisSlug(slug)) ||
+      (application && (!applicationRequestAllowed(request) || (slug !== undefined && slug !== APPLICATION_SLUG)))) {
     return json({ error: "Lomba tidak ditemukan." }, 404);
   }
+  const selectedSlug = application ? APPLICATION_SLUG : slug;
   try {
     const payload = await getPayload({ config });
     const { docs } = await payload.find({
@@ -38,11 +41,11 @@ export async function readKatalisCatalog(request: Request, slug?: string) {
       overrideAccess: true,
       draft: false,
       depth: 0,
-      limit: slug === undefined ? 100 : 1,
+      limit: selectedSlug === undefined ? 100 : 1,
       sort: "-updatedAt",
       where: {
         _status: { equals: "published" },
-        ...(slug !== undefined ? { slug: { equals: slug } } : {}),
+        ...(selectedSlug !== undefined ? { slug: { equals: selectedSlug } } : {}),
       },
       select: {
         slug: true, title: true, category: true, summary: true, description: true,

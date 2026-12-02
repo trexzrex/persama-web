@@ -1,4 +1,23 @@
 const fixtureDatabase = "postgresql://katalis_fixture@127.0.0.1:55431/katalis_catalog_test?sslmode=disable";
+export const APPLICATION_DATABASE = "postgresql://katalis_fixture@127.0.0.1:55431/katalis_application_test?sslmode=disable";
+export const APPLICATION_ORIGIN = "http://127.0.0.1:3117";
+export const APPLICATION_SLUG = "uji-pengajuan-sekolah";
+
+export function applicationEnabled(env = process.env) {
+  return env.KATALIS_LOCAL_APPLICATION === "1" && env.KATALIS_LOCAL_STUDENT === "1" &&
+    env.NODE_ENV === "development" && !env.VERCEL_ENV && !env.VERCEL &&
+    env.KATALIS_LOCAL_CATALOG !== "1" && env.KATALIS_STUDENT_LIVE !== "1" &&
+    env.DATABASE_URI === APPLICATION_DATABASE;
+}
+
+export function applicationRequestAllowed(request: Request) {
+  const origin = new URL(request.url).origin;
+  const host = request.headers.get("host");
+  // NextURL normalizes 127.0.0.1 to localhost; check the original Host as well.
+  if (host === null) return origin === APPLICATION_ORIGIN;
+  return (host === "127.0.0.1:3117" || host === "localhost:3117") &&
+    (origin === APPLICATION_ORIGIN || origin === "http://localhost:3117");
+}
 
 // An explicit test run must never fall back to the regular database or storage.
 export function catalogEnabled() {

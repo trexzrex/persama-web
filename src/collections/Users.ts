@@ -1,4 +1,5 @@
-import type { CollectionConfig } from "payload";
+import { Forbidden, type CollectionConfig } from "payload";
+import { applicationEnabled } from "../lib/katalis-local";
 
 export const Users: CollectionConfig = {
   slug: "users",
@@ -12,6 +13,16 @@ export const Users: CollectionConfig = {
     group: "Pengaturan",
   },
   auth: true,
+  // Local fixture only: stock Users lets any admin change other admin accounts.
+  // Keep account maintenance in the seed so admins cannot assume reviewer identity.
+  ...(applicationEnabled() ? {
+    access: { create: () => false, update: () => false, delete: () => false },
+    hooks: {
+      beforeOperation: [({ operation }) => {
+        if (operation === "forgotPassword" || operation === "resetPassword" || operation === "unlock") throw new Forbidden();
+      }],
+    },
+  } satisfies Partial<CollectionConfig> : {}),
   fields: [
     {
       name: "nama",

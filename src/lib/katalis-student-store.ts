@@ -26,7 +26,7 @@ export function studentPool(config: StudentConfig): Pool {
 const INVALID = { status: 'invalid' } as const;
 const OK = { status: 'ok' } as const;
 // Sessions issued under the previous password policy are no longer valid.
-const SESSION_PURPOSE = 'nis-session';
+export const SESSION_PURPOSE = 'nis-session';
 
 async function underLimit(pool: Pool, bucket: string, limit: number) {
   const { rows } = await pool.query<{ attempts: number }>(

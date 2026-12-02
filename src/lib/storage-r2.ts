@@ -1,7 +1,9 @@
 import { ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
+import { APPLICATION_DATABASE } from "./katalis-local";
 
 // No cache: each admin refresh reads a fresh bucket listing. Never return partial totals.
 export async function bacaStorageR2(): Promise<{ byte: number; jumlah: number; waktu: string } | null> {
+  if (process.env.KATALIS_LOCAL_APPLICATION === "1" || process.env.DATABASE_URI === APPLICATION_DATABASE) return null;
   const { R2_BUCKET, R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY } = process.env;
   if (!R2_BUCKET || !R2_ENDPOINT || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY) return null;
   const client = new S3Client({

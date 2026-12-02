@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 
-import { authorizedStudentService, studentConfig } from '../src/lib/katalis-student-access.ts';
+registerHooks({ resolve(specifier, context, next) {
+  return next(specifier === './katalis-local' ? `${specifier}.ts` : specifier, context);
+} });
+const { authorizedStudentService, studentConfig } = await import('../src/lib/katalis-student-access.ts');
 
 const token = randomBytes(32).toString('hex');
 const key = randomBytes(32).toString('hex');

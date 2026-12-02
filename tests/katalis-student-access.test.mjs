@@ -47,12 +47,17 @@ test('officer can paste the displayed reference with spaces or hyphens', () => {
   assert.equal(parseOfficerReference(source + ' a'), null);
 });
 
-test('production student access requires the live flag and a Supabase session URI without SSL overrides', () => {
+test('production student access requires the live flag and a dedicated Supabase session URI', () => {
+  const studentDb = 'postgresql://user@pooler.supabase.com:5432/postgres';
   const env = { ...fixture, NODE_ENV: 'production', VERCEL_ENV: 'production', KATALIS_LOCAL_STUDENT: '',
-    DATABASE_URI: 'postgresql://user@pooler.supabase.com:5432/postgres', KATALIS_STUDENT_DB_CA: 'fixture-ca' };
+    DATABASE_URI: 'postgresql://user@pooler.supabase.com:6543/postgres?pgbouncer=true',
+    KATALIS_STUDENT_DATABASE_URI: studentDb, KATALIS_STUDENT_DB_CA: 'fixture-ca' };
   assert.equal(studentConfig(env), null);
   const live = { ...env, KATALIS_STUDENT_LIVE: '1' };
   assert.equal(studentConfig(live)?.origin, 'https://persama.my.id');
-  assert.equal(studentConfig({ ...live, DATABASE_URI: `${env.DATABASE_URI}?sslmode=prefer` }), null);
+  assert.equal(studentConfig(live)?.databaseUri, studentDb);
+  assert.equal(studentConfig({ ...live, KATALIS_STUDENT_DATABASE_URI: `${studentDb}?sslmode=prefer` }), null);
+  assert.equal(studentConfig({ ...live, KATALIS_STUDENT_DATABASE_URI: 'postgresql://user@elsewhere.example:5432/postgres' }), null);
+  assert.equal(studentConfig({ ...live, KATALIS_STUDENT_DATABASE_URI: undefined }), null);
   assert.equal(studentConfig({ ...live, KATALIS_STUDENT_DB_CA: '' }), null);
 });

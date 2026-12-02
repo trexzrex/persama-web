@@ -43,6 +43,26 @@ ORDINAL = re.compile(r"^ {0,3}([1-9][0-9]{0,2})(?= |$)")
 DETAILS = re.compile(r"^(\S.*?) {2,}[LP](?: {2,}|$)")
 # In this PDF template, wrapped name fragments begin at layout column 26 or 27.
 NAME_WRAP = re.compile(r"^ {26,27}(\S+(?: \S+)*)$")
+# A page outside the recognized attendance format cannot establish roster
+# completeness, so it blocks the strict scope even when only integrity is intact.
+# The attendance-only scope is narrower: it may ignore pages that hold no
+# attendance table, but it still refuses any malformed or contradictory row.
+EXPORT_BLOCKERS = (
+    "non_attendance_pages", "unrecognized_pages", "blank_nis_rows", "malformed_nis_rows",
+    "malformed_student_rows", "row_number_errors", "unparsed_table_lines",
+    "duplicate_nis_rows", "table_total_errors", "extraction_warnings",
+)
+ATTENDANCE_EXPORT_BLOCKERS = tuple(field for field in EXPORT_BLOCKERS if field != "non_attendance_pages")
+
+
+def export_readiness(report):
+    """Return (strict, attendance_only) export decisions for a scan report."""
+    if not report.get("unique_nis"):
+        return False, False
+    return (
+        not any(report[field] for field in EXPORT_BLOCKERS),
+        not any(report[field] for field in ATTENDANCE_EXPORT_BLOCKERS),
+    )
 
 
 class RosterError(Exception):
@@ -201,11 +221,9 @@ def scan_pages(pages, extraction_warnings):
     )
     # A page outside the recognized format cannot establish roster completeness.
     # Even an exact name match does not authorize filling in a missing NIS.
-    report["ready_for_export"] = bool(ids) and not any(report[field] for field in (
-        "non_attendance_pages", "unrecognized_pages", "blank_nis_rows", "malformed_nis_rows",
-        "malformed_student_rows", "row_number_errors", "unparsed_table_lines",
-        "duplicate_nis_rows", "table_total_errors", "extraction_warnings",
-    ))
+    strict, attendance_only = export_readiness(report)
+    report["ready_for_export"] = strict
+    report["ready_for_attendance_export"] = attendance_only
     return report, ids
 
 
@@ -295,12 +313,18 @@ def main():
     parser = PrivateArgumentParser(description="Validate the local attendance PDF; report counts only.")
     parser.add_argument("--pdf", type=Path, help="local PDF (default: Downloads/ABSENSI 2026-2027.pdf)")
     parser.add_argument("--output", type=Path, help="new digest file under a private directory outside Git")
+    parser.add_argument(
+        "--scope", choices=("strict", "attendance"), default="strict",
+        help="strict requires every page to be an attendance table; attendance exports the rows from "
+             "validated attendance tables only, which is allowed only with the roster owner's approval",
+    )
     args = parser.parse_args()
     try:
         pdf_path = args.pdf or Path.home() / "Downloads" / "ABSENSI 2026-2027.pdf"
         report, ids = scan_pages(*extract_pages(pdf_path))
         print(json.dumps(report, sort_keys=True))
-        if not report["ready_for_export"]:
+        ready = report["ready_for_export"] if args.scope == "strict" else report["ready_for_attendance_export"]
+        if not ready:
             return 1
         if args.output is not None:
             export_digests(args.output, ids)

@@ -2,7 +2,7 @@ import config from '@payload-config';
 import { getPayload } from 'payload';
 
 import { officerCanActivate, officerKeyMatches, parseOfficerReference, studentConfig } from '@/lib/katalis-student-access';
-import { approveStudent } from '@/lib/katalis-student-store';
+import { approveStudent, studentPool } from '@/lib/katalis-student-store';
 
 const noStore = { 'Cache-Control': 'no-store' };
 
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     const nis = form.get('nis');
     const reference = parseOfficerReference(form.get('reference'));
     if (typeof nis !== 'string' || !reference) return back('periksa');
-    return back(await approveStudent(payload.db.pool, settings, String(user.id), nis.trim(), reference) ? 'disetujui' : 'tidak-disetujui');
+    return back(await approveStudent(studentPool(settings), settings, String(user.id), nis.trim(), reference) ? 'disetujui' : 'tidak-disetujui');
   } catch {
     return back('gagal');
   }

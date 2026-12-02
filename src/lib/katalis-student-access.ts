@@ -20,14 +20,16 @@ export function studentConfig(env = process.env) {
   if (new Set([token, key, officerKey, env.KATALIS_CATALOG_TOKEN]).size !== 4 || !officers.length) return null;
   const configuration = { token, key, officerKey, officers: new Set(officers.map(String)) };
   if (env.NODE_ENV === 'production' && env.VERCEL_ENV === 'production' && env.KATALIS_LOCAL_STUDENT !== '1' && env.KATALIS_STUDENT_LIVE === '1') {
-    const database = URL.parse(env.DATABASE_URI ?? '');
+    // Student writes need a session connection of their own: the shared Payload
+    // pool may use a transaction pooler, where BEGIN and row locks are unsafe.
+    const database = URL.parse(env.KATALIS_STUDENT_DATABASE_URI ?? '');
     const ca = env.KATALIS_STUDENT_DB_CA?.replaceAll('\\n', '\n');
     if (!database || !ca || database.protocol !== 'postgresql:' || database.port !== '5432' ||
         !(/\.(supabase\.com|supabase\.co)$/.test(database.hostname)) || database.search) return null;
-    return { ...configuration, origin: 'https://persama.my.id', ca };
+    return { ...configuration, origin: 'https://persama.my.id', ca, databaseUri: database.href };
   }
   if (env.NODE_ENV === 'development' && !env.VERCEL_ENV && env.KATALIS_LOCAL_STUDENT === '1' && env.DATABASE_URI === fixtureDatabase) {
-    return { ...configuration, origin: 'http://127.0.0.1:3117', ca: null };
+    return { ...configuration, origin: 'http://127.0.0.1:3117', ca: null, databaseUri: fixtureDatabase };
   }
   return null;
 }

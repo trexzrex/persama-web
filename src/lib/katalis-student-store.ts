@@ -1,10 +1,28 @@
 import { isIP } from 'node:net';
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import type { DatabaseAdapter } from 'payload';
+import { Pool as PgPool } from 'pg';
 
 import { activationReference, type StudentConfig, STUDENT_NIS, STUDENT_PROOF, studentDigest } from './katalis-student-access';
 
 type Pool = DatabaseAdapter['pool'];
+const pools = new Map<string, PgPool>();
+
+// One small pool per student database, reused across requests in the same process.
+export function studentPool(config: StudentConfig): Pool {
+  const existing = pools.get(config.databaseUri);
+  if (existing) return existing as unknown as Pool;
+  const pool = new PgPool({
+    connectionString: config.databaseUri,
+    ssl: config.ca ? { ca: config.ca, rejectUnauthorized: true } : false,
+    max: 3,
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 30_000,
+  });
+  pool.on('error', () => {});
+  pools.set(config.databaseUri, pool);
+  return pool as unknown as Pool;
+}
 const INVALID = { status: 'invalid' } as const;
 const OK = { status: 'ok' } as const;
 const PASSWORD_MIN = 15;

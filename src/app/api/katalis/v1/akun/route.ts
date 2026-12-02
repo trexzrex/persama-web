@@ -1,8 +1,5 @@
-import config from '@payload-config';
-import { getPayload } from 'payload';
-
 import { authorizedStudentService, studentConfig } from '@/lib/katalis-student-access';
-import { studentOperation } from '@/lib/katalis-student-store';
+import { studentOperation, studentPool } from '@/lib/katalis-student-store';
 
 function reply(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -23,8 +20,7 @@ export async function POST(request: Request) {
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return reply({ status: 'invalid' }, 400);
   try {
-    const payload = await getPayload({ config });
-    return reply(await studentOperation(payload.db.pool, settings, body as Record<string, unknown>));
+    return reply(await studentOperation(studentPool(settings), settings, body as Record<string, unknown>));
   } catch {
     return reply({ status: 'unavailable' }, 503);
   }

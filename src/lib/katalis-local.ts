@@ -13,10 +13,12 @@ export function applicationEnabled(env = process.env) {
 export function applicationRequestAllowed(request: Request) {
   const origin = new URL(request.url).origin;
   const host = request.headers.get("host");
-  // NextURL normalizes 127.0.0.1 to localhost; check the original Host as well.
+  // NextURL normalizes 127.0.0.1 to localhost; binding to 0.0.0.0 makes it
+  // report that address too. The Host header still has to be loopback.
   if (host === null) return origin === APPLICATION_ORIGIN;
-  return (host === "127.0.0.1:3117" || host === "localhost:3117") &&
-    (origin === APPLICATION_ORIGIN || origin === "http://localhost:3117");
+  const loopbackHost = host === "127.0.0.1:3117" || host === "localhost:3117";
+  return loopbackHost && (origin === APPLICATION_ORIGIN || origin === "http://localhost:3117" ||
+    origin === "http://0.0.0.0:3117");
 }
 
 // An explicit test run must never fall back to the regular database or storage.

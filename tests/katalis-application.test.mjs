@@ -84,6 +84,9 @@ test('NextRequest normalizes loopback URL but retains the backend Host', async (
   assert.equal(applicationRequestAllowed(new NextRequest(localUrl, { headers: { host: '127.0.0.1:3117' } })), true);
   assert.equal(applicationRequestAllowed(new NextRequest(localUrl, { headers: { host: '127.0.0.1:3118' } })), false);
   assert.equal(applicationRequestAllowed(new NextRequest(localUrl, { headers: { host: 'fixture.example.test:3117' } })), false);
+  const bound = 'http://0.0.0.0:3117/api/katalis/v1/lomba';
+  assert.equal(applicationRequestAllowed(new NextRequest(bound, { headers: { host: '127.0.0.1:3117' } })), true);
+  assert.equal(applicationRequestAllowed(new NextRequest(bound, { headers: { host: '192.168.100.8:3117' } })), false);
 });
 
 test('fixture storage view skips R2 even if storage settings are inherited', async t => {

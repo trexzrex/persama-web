@@ -17,6 +17,8 @@ node --conditions=development --no-warnings scripts/seed-katalis-application.mjs
 node node_modules/next/dist/bin/next dev --turbopack --hostname 127.0.0.1 --port 3117
 ```
 
+Untuk membuka panel dari perangkat lain di LAN, set `KATALIS_LOCAL_LAN=1` di KATALIS dan Webpersama, jalankan kedua server dengan `--hostname 0.0.0.0`, lalu buka `http://<IP-LAN>:3116` dan `http://<IP-LAN>:3117/admin/pengajuan-uji`. KATALIS hanya menerima origin IPv4 privat pada port `3116` dan hanya saat flag itu aktif. Jangan pakai pada Wi-Fi publik; akun uji memakai kata sandi contoh. Firewall Windows harus mengizinkan Node.js masuk.
+
 Seed memakai Payload Local API untuk menerbitkan `uji-pengajuan-sekolah`. Jalankan sebelum memulai server; seed boleh diulang dan mempertahankan pengajuan yang telah tersimpan. Kunci dan kata sandi contoh ini hanya untuk fixture loopback. NIS fiktif `00017001`–`00017004` memakai kata sandi yang sama persis dengan NIS, termasuk nol di depan. Grup dipilih saat mengirim, tidak terikat ke akun.
 
 | Akun Payload | Kata sandi fixture | Akses pengajuan |

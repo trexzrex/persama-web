@@ -1,12 +1,18 @@
 import { withPayload } from "@payloadcms/next/withPayload";
 import type { NextConfig } from "next";
+import os from "node:os";
 import path from "path";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(__filename);
 
+// Development assets must also load when the fixture is opened from the same LAN.
+const lanOrigins = Object.values(os.networkInterfaces()).flatMap(items => items ?? [])
+  .filter(item => item.family === "IPv4" && !item.internal).map(item => item.address);
+
 const nextConfig: NextConfig = {
+  allowedDevOrigins: lanOrigins,
   experimental: {
     globalNotFound: true,
   },

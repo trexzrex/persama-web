@@ -1,4 +1,4 @@
-import { applicationEnabled, APPLICATION_SLUG } from './katalis-local';
+import { applicationEnabled, applicationLiveEnabled, APPLICATION_SLUG } from './katalis-local';
 import { studentConfig } from './katalis-student-access';
 import { studentPool } from './katalis-student-store';
 import type { ApplicationGroup, ScheduleResult } from './katalis-application-fixture';
@@ -13,7 +13,7 @@ type ReviewReceipt = {
 };
 
 export async function readApplicationReview(user: { id: number | string; collection?: string } | null | undefined) {
-  if (!applicationEnabled() || user?.collection !== 'users' || !Number.isSafeInteger(user.id)) return null;
+  if (!(applicationEnabled() || applicationLiveEnabled()) || user?.collection !== 'users' || !Number.isSafeInteger(user.id)) return null;
   const settings = studentConfig();
   if (!settings) return null;
   const { rows } = await studentPool(settings).query<{ receipts: ReviewReceipt[] }>(

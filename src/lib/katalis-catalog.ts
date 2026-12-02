@@ -29,6 +29,7 @@ export async function readKatalisCatalog(request: Request, slug?: string) {
     return json({ error: "Akses katalog ditolak." }, 401);
   }
   if ((!production && !application && !catalogEnabled()) || (slug !== undefined && !isKatalisSlug(slug)) ||
+      (!application && slug === APPLICATION_SLUG) ||
       (application && (!applicationRequestAllowed(request) || (slug !== undefined && slug !== APPLICATION_SLUG)))) {
     return json({ error: "Lomba tidak ditemukan." }, 404);
   }
@@ -55,6 +56,8 @@ export async function readKatalisCatalog(request: Request, slug?: string) {
     });
     // Skip incomplete legacy records without blocking the rest of the catalog.
     const entries = docs.flatMap((doc) => {
+      // The application test entry is never part of the public catalog.
+      if (!application && doc.slug === APPLICATION_SLUG) return [];
       const attendanceStages = publicStages(doc.attendanceStages);
       if (!attendanceStages || !isKatalisSlug(doc.slug) || !isCalendarDate(doc.registrationDeadline) ||
           ![doc.title, doc.category, doc.summary, doc.description, doc.organizer, doc.requirements].every(value => typeof value === "string" && value.trim()) ||

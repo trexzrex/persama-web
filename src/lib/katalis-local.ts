@@ -10,9 +10,20 @@ export function applicationEnabled(env = process.env) {
     env.DATABASE_URI === APPLICATION_DATABASE;
 }
 
+// Production test flow for the real /akun routes. Kept separate from
+// applicationEnabled() so the public catalog is never put in application mode.
+export function applicationLiveEnabled(env = process.env) {
+  return env.KATALIS_APPLICATION_TEST === "1" && env.NODE_ENV === "production" &&
+    env.VERCEL_ENV === "production" && env.KATALIS_STUDENT_LIVE === "1" &&
+    env.KATALIS_LOCAL_APPLICATION !== "1";
+}
+
 export function applicationRequestAllowed(request: Request) {
   const origin = new URL(request.url).origin;
   const host = request.headers.get("host");
+  if (applicationLiveEnabled()) {
+    return origin === "https://persama.my.id" && host === "persama.my.id";
+  }
   // NextURL normalizes 127.0.0.1 to localhost; binding to 0.0.0.0 makes it
   // report that address too. The Host header still has to be loopback.
   if (host === null) return origin === APPLICATION_ORIGIN;

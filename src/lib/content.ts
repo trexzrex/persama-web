@@ -3,17 +3,19 @@ import { getPayload } from "payload";
 import type { Where } from "payload";
 import { cache } from "react";
 
+import { mediaObjek } from "./media";
 import type {
   Divisi,
   Ekstrakurikuler,
   EventItem,
-  Media,
   MediaRel,
   PengaturanSitus,
   Pengurus,
   Periode,
   Tabloid,
 } from "./types";
+
+export { alamatMedia, mediaObjek } from "./media";
 
 /** Klien Payload lokal, dipakai server component dan route handler. */
 export const ambilPayload = cache(async () => getPayload({ config }));
@@ -45,24 +47,6 @@ async function aman<T>(
   }
 
   return cadangan;
-}
-
-export function mediaObjek(nilai: MediaRel): Media | null {
-  if (!nilai || typeof nilai !== "object") return null;
-  return nilai as Media;
-}
-
-export function alamatMedia(
-  nilai: MediaRel,
-  ukuran?: "thumbnail" | "kartu" | "hero",
-): string | null {
-  const media = mediaObjek(nilai);
-  if (!media) return null;
-  if (ukuran) {
-    const versi = media.sizes?.[ukuran];
-    if (versi?.url) return versi.url;
-  }
-  return media.url ?? null;
 }
 
 export function teksAltMedia(

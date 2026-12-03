@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { alamatMedia } from "@/lib/media";
 import type { MediaRel } from "@/lib/types";
 
 import styles from "./site.module.css";
@@ -61,12 +62,7 @@ export function Gambar({
   prioritas?: boolean;
   labelKosong?: string;
 }) {
-  const src =
-    (media && typeof media === "object" && ukuran !== "asli"
-      ? media.sizes?.[ukuran]?.url
-      : null) ??
-    (media && typeof media === "object" ? media.url : null) ??
-    null;
+  const src = alamatMedia(media, ukuran);
 
   if (!src) {
     return <FotoKosong label={labelKosong ?? "Foto menyusul"} />;

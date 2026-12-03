@@ -3,15 +3,11 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { alamatMedia } from "@/lib/media";
 import type { FotoGaleri, Media, MediaRel } from "@/lib/types";
 
 import styles from "./site.module.css";
 import { FotoKosong, Gambar } from "./ui";
-
-function sumberPenuh(media: MediaRel): string | null {
-  if (!media || typeof media !== "object") return null;
-  return media.sizes?.hero?.url ?? media.sizes?.kartu?.url ?? media.url ?? null;
-}
 
 function teksFoto(media: MediaRel, cadangan: string): string {
   if (media && typeof media === "object") {
@@ -82,7 +78,7 @@ export function GaleriEvent({
   }, [aktif, tutup, geser]);
 
   const sekarang = aktif === null ? null : foto[aktif];
-  const sumber = sekarang ? sumberPenuh(sekarang.foto) : null;
+  const sumber = alamatMedia(sekarang?.foto, "hero", "kartu");
 
   return (
     <>

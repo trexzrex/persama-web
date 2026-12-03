@@ -6,6 +6,7 @@ export interface UkuranMedia {
 
 export interface Media {
   id: number;
+  updatedAt?: string | null;
   url?: string | null;
   teksAlternatif?: string | null;
   keterangan?: string | null;

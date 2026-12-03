@@ -403,3 +403,57 @@ html[data-theme='light'] {
   .doc-controls__controls { flex-wrap: wrap; min-inline-size: 0; overflow: visible; }
   .doc-controls__controls button { min-inline-size: 0; white-space: normal; overflow-wrap: anywhere; }
 }
+
+/* Payload hides image editing at its small breakpoint. Keep the same editor on touch. */
+.file-field .file-field__edit { display: inline-flex; }
+
+.drawer:has(.edit-upload) { block-size: 100dvh; }
+.drawer__content-children:has(> .edit-upload) { container: editor-gambar / inline-size; }
+
+@container editor-gambar (width < 48rem) {
+  .edit-upload {
+    block-size: auto;
+    margin-inline: 0;
+    padding-block-end: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .edit-upload__header {
+    block-size: auto;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: .75rem 0;
+
+    h2 { flex-basis: 100%; text-wrap: wrap; overflow-wrap: anywhere; }
+  }
+
+  .edit-upload__actions {
+    min-inline-size: 0;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: 0;
+    text-wrap: wrap;
+
+    button { margin: 0; }
+  }
+
+  .edit-upload__toolWrap { block-size: auto; flex-direction: column; }
+  .edit-upload__crop { block-size: auto; padding: 1rem 0; }
+  .edit-upload__focal-wrapper { max-inline-size: 100%; }
+  .edit-upload__reactCrop img,
+  .edit-upload__focal-wrapper > img { max-block-size: min(50dvh, 30rem); object-fit: contain; }
+  .edit-upload__sidebar { inline-size: 100%; min-inline-size: 0; padding-block-start: 0; border: 0; }
+  .edit-upload__groupWrap { padding-inline: 0; }
+  .edit-upload__inputsWrap { flex-direction: row; flex-wrap: wrap; gap: .75rem; }
+  .edit-upload__input { flex: 1 1 6rem; min-inline-size: 0; }
+}
+
+@media (max-width: 48em) {
+  .file-details__main-detail { min-inline-size: 0; }
+}
+
+@media (pointer: coarse) {
+  .file-field .file-field__edit,
+  .edit-upload :is(.edit-upload__actions button, .edit-upload__reset, input[type='number']) {
+    min-block-size: 44px;
+  }
+}

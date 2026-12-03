@@ -116,6 +116,9 @@ export default buildConfig({
     outputFile: path.resolve(dirname, "payload-types.ts"),
   },
   db: postgresAdapter({
+    // Skema hanya berubah lewat migrasi eksplisit. Mencegah `next dev` menghapus
+    // tabel/kolom produksi saat config tidak lagi mendeklarasikannya.
+    push: false,
     pool: {
       connectionString: process.env.DATABASE_URI || "",
       ssl: localKatalisStudent ? false : katalisStudent?.ca ? { ca: katalisStudent.ca, rejectUnauthorized: true } : { rejectUnauthorized: false },

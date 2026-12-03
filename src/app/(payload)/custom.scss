@@ -457,3 +457,80 @@ html[data-theme='light'] {
     min-block-size: 44px;
   }
 }
+
+/* Panel hapus latar di koleksi Media. */
+.persama-hapus-latar {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid #dce6e3;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.persama-hapus-latar__kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.persama-hapus-latar__kepala h3 { margin: 0 0 6px; font-size: 16px; color: #144647; }
+.persama-hapus-latar__kepala p { margin: 0; max-inline-size: 60ch; line-height: 1.6; font-size: 13px; color: #4a5f60; }
+
+.persama-hapus-latar__tombol {
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid #144647;
+  border-radius: 10px;
+  background: #144647;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.persama-hapus-latar__tombol:hover { background: #0f3738; }
+.persama-hapus-latar__tombol:disabled { opacity: 0.55; cursor: not-allowed; }
+.persama-hapus-latar__tombol:focus-visible,
+.persama-hapus-latar__tautan:focus-visible { outline: 3px solid #15ae9e; outline-offset: 3px; }
+
+.persama-hapus-latar__kemajuan { display: grid; gap: 8px; font-size: 13px; }
+.persama-hapus-latar__kemajuan progress { inline-size: 100%; block-size: 12px; accent-color: #15ae9e; }
+.persama-hapus-latar__status { margin: 0; color: #4a5f60; }
+
+.persama-hapus-latar__galat { margin: 0; padding: 12px 14px; border-radius: 10px; background: #fdecef; color: #a1121f; font-size: 13px; }
+.persama-hapus-latar__sukses { margin: 0; font-size: 13px; color: #144647; }
+.persama-hapus-latar__sukses a { font-weight: 600; color: #144647; }
+
+.persama-hapus-latar__gulir { overflow-x: auto; }
+.persama-hapus-latar__bandingkan { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+
+.persama-hapus-latar__bandingkan figure { margin: 0; display: grid; gap: 8px; }
+.persama-hapus-latar__bandingkan figcaption { font-size: 12px; font-weight: 600; color: #4a5f60; }
+
+.persama-hapus-latar__gambar,
+.persama-hapus-latar__kotak {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 320px;
+  object-fit: contain;
+  border: 1px solid #dce6e3;
+  border-radius: 12px;
+  background-color: #fff;
+  background-image: repeating-conic-gradient(#e8efed 0% 25%, #ffffff 0% 50%);
+  background-size: 20px 20px;
+}
+
+.persama-hapus-latar__kotak { min-block-size: 140px; }
+
+.persama-hapus-latar__aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.persama-hapus-latar__tautan { font-size: 14px; font-weight: 600; color: #144647; }
+.persama-hapus-latar__meta { font-size: 12px; color: #4a5f60; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .persama-hapus-latar__gambar { transition: opacity 160ms ease; }
+}
+

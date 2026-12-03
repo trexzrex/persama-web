@@ -1,4 +1,5 @@
 import { default as default_d7700e2a5ab443bb55dbf4bc80f9573b } from '@/components/admin/SelPeriode'
+import { default as default_hapusLatar0a1b2c3d4e5f6071 } from '@/components/admin/HapusLatar'
 import { default as default_f6a78a00824076b43fc31621711ccfba } from '@/components/admin/DivisiBertingkat'
 import { default as default_7b24c6eb6b3b9fd52129d0ff3946098d } from '@/components/admin/TanggalEvent'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -85,6 +86,7 @@ export const importMap = {
   "@/components/admin/LupaSandi#default": default_3d28e9131aed41eb717894177150fa8b,
   "@/components/admin/PengajuanUjiAdmin#default": default_d6da483086111dc69ce5de813445a507,
   "@/components/admin/PendaftaranKatalisAdmin#default": default_453891766278661e06e6f4e761dc89f5,
+  "@/components/admin/HapusLatar#default": default_hapusLatar0a1b2c3d4e5f6071,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

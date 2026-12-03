@@ -34,6 +34,16 @@ export const Media: CollectionConfig = {
       type: "text",
       label: "Fotografer / sumber",
     },
+    {
+      name: "hapusLatar",
+      type: "ui",
+      label: "Hapus latar",
+      admin: {
+        components: {
+          Field: "@/components/admin/HapusLatar",
+        },
+      },
+    },
   ],
   upload: {
     mimeTypes: ["image/*", "application/pdf"],

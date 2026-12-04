@@ -146,8 +146,8 @@ export default function HapusLatar() {
         <div>
           <h3 id="persama-hapus-latar-judul">Hapus latar otomatis</h3>
           <p>
-            Segmentasi berjalan di peramban ini memakai model BiRefNet-lite. Gambar tidak dikirim ke server mana pun;
-            model diunduh sekali lalu disimpan di cache peramban.
+            Segmentasi berjalan di peramban ini memakai model MODNet (khusus potret). Gambar tidak dikirim ke server
+            mana pun; model diunduh sekali lalu disimpan di cache peramban.
           </p>
         </div>
         <button

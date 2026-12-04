@@ -12,11 +12,9 @@ export const maxDuration = 60;
  * Tanpa itu, model MODNet berjalan langsung di fungsi server ini.
  */
 export async function POST(request: Request) {
-  // SEMENTARA: izin uji tanpa login, dihapus setelah verifikasi produksi.
-  const uji = request.headers.get("x-uji") === "uji-9f3a2c7d";
   const payload = await getPayload({ config });
   const { user } = await payload.auth({ headers: request.headers });
-  if (!user && !uji) return Response.json({ galat: "Tidak berwenang." }, { status: 401 });
+  if (!user) return Response.json({ galat: "Tidak berwenang." }, { status: 401 });
 
   const masuk = await request.formData();
   const berkas = masuk.get("file");

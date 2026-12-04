@@ -113,7 +113,7 @@ export default function HapusLatar() {
           method: "POST",
           body: badan,
           credentials: "include",
-          signal: AbortSignal.timeout(55_000),
+          signal: AbortSignal.timeout(110_000),
         });
         const tipe = balasan.headers.get("content-type") ?? "";
         if (balasan.ok && tipe.startsWith("image/")) {

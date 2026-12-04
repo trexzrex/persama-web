@@ -6,22 +6,24 @@ import { InferenceSession, Tensor } from "onnxruntime-node";
 import sharp from "sharp";
 
 /**
- * Segmentasi latar MODNet di server (Node).
+ * Segmentasi latar BiRefNet di server (Node).
  * Dipakai sebagai jalur utama panel admin: peramban tidak perlu mengunduh model.
- * Bila gagal, panel otomatis kembali ke model di peramban.
+ * Bila gagal, panel otomatis kembali ke model MODNet di peramban.
  *
  * Masker 512 px lalu dirapikan:
- * - median 5x5 membuang bintik/bocoran latar di dalam subjek,
+ * - median 5x5 membuang bintik latar di dalam subjek,
  * - peregangan kontras alpha menghapus sisa latar samar di tepi,
  * - erosi 1 px memotong garis latar tipis yang masih menempel.
  */
 
-const MODEL_URL = "https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx";
-const MODEL_FILE = path.join(tmpdir(), "persama-modnet-1.22.onnx");
-const SKALA = 512;
+const MODEL_URL = "https://huggingface.co/studioludens/birefnet-lite-512/resolve/main/onnx/model.onnx";
+const MODEL_FILE = path.join(tmpdir(), "persama-birefnet-lite-512.onnx");
+const SISI = 512;
 const BATAS_SISI = 4096;
 const ALPHA_BAWAH = 8;
 const ALPHA_ATAS = 247;
+const RATA = [0.485, 0.456, 0.406];
+const SIMPANGAN = [0.229, 0.224, 0.225];
 
 let sesiSiap: Promise<InferenceSession> | null = null;
 
@@ -45,13 +47,20 @@ async function ambilModel(): Promise<Buffer> {
   return berkas;
 }
 
+/**
+ * Opsi hemat memori: arena CPU dimatikan agar puncak RSS tetap di bawah
+ * batas fungsi server. Satu utas cukup karena beban utamanya satu gambar.
+ */
 function siapkanSesi() {
   sesiSiap ??= (async () => {
     const berkas = await ambilModel();
     return InferenceSession.create(berkas, {
       executionProviders: ["cpu"],
       graphOptimizationLevel: "all",
-      intraOpNumThreads: 2,
+      intraOpNumThreads: 1,
+      interOpNumThreads: 1,
+      enableCpuMemArena: false,
+      enableMemPattern: false,
     });
   })().catch((galat) => {
     sesiSiap = null;
@@ -120,42 +129,35 @@ function erosi3(sumber: Uint8Array, lebar: number, tinggi: number): Uint8Array {
   return hasil;
 }
 
-async function hitungMask(sesi: InferenceSession, gambar: Buffer): Promise<{ data: Uint8Array; lebar: number; tinggi: number }> {
-  const meta = await sharp(gambar).metadata();
-  const lebarGambar = meta.width ?? 1;
-  const tinggiGambar = meta.height ?? 1;
-
-  const skala = SKALA / Math.min(lebarGambar, tinggiGambar);
-  const lebar = Math.max(32, Math.round((lebarGambar * skala) / 32) * 32);
-  const tinggi = Math.max(32, Math.round((tinggiGambar * skala) / 32) * 32);
-
+async function hitungMask(sesi: InferenceSession, gambar: Buffer): Promise<Uint8Array> {
   const { data: rgb } = await sharp(gambar)
-    .resize(lebar, tinggi, { fit: "fill" })
+    .resize(SISI, SISI, { fit: "fill" })
     .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
 
-  const jumlah = lebar * tinggi;
+  const jumlah = SISI * SISI;
   const masukan = new Float32Array(3 * jumlah);
   for (let i = 0; i < jumlah; i++) {
     const dasar = i * 3;
-    masukan[i] = (rgb[dasar] / 255 - 0.5) / 0.5;
-    masukan[jumlah + i] = (rgb[dasar + 1] / 255 - 0.5) / 0.5;
-    masukan[2 * jumlah + i] = (rgb[dasar + 2] / 255 - 0.5) / 0.5;
+    masukan[i] = (rgb[dasar] / 255 - RATA[0]) / SIMPANGAN[0];
+    masukan[jumlah + i] = (rgb[dasar + 1] / 255 - RATA[1]) / SIMPANGAN[1];
+    masukan[2 * jumlah + i] = (rgb[dasar + 2] / 255 - RATA[2]) / SIMPANGAN[2];
   }
 
   const keluaran = await sesi.run({
-    [sesi.inputNames[0]]: new Tensor("float32", masukan, [1, 3, tinggi, lebar]),
+    [sesi.inputNames[0]]: new Tensor("float32", masukan, [1, 3, SISI, SISI]),
   });
   const tensor = keluaran[sesi.outputNames[0]];
+  const logit = tensor.data as Float32Array;
   const mentah = new Uint8Array(jumlah);
   for (let i = 0; i < jumlah; i++) {
-    const nilai = Math.round((tensor.data as Float32Array)[i] * 255);
+    const peluang = 1 / (1 + Math.exp(-logit[i]));
+    const nilai = Math.round(peluang * 255);
     mentah[i] = nilai <= 0 ? 0 : nilai >= 255 ? 255 : nilai;
   }
 
-  const rapi = erosi3(regangkanAlpha(median5(mentah, lebar, tinggi)), lebar, tinggi);
-  return { data: rapi, lebar, tinggi };
+  return erosi3(regangkanAlpha(median5(mentah, SISI, SISI)), SISI, SISI);
 }
 
 export type HasilServer = {
@@ -177,9 +179,7 @@ export async function hapusLatarServer(masukan: Buffer): Promise<HasilServer> {
   const sesi = await siapkanSesi();
   const mask = await hitungMask(sesi, batas.data);
 
-  const diperbesar = await sharp(Buffer.from(mask.data), {
-    raw: { width: mask.lebar, height: mask.tinggi, channels: 1 },
-  })
+  const diperbesar = await sharp(Buffer.from(mask), { raw: { width: SISI, height: SISI, channels: 1 } })
     .resize(lebar, tinggi, { fit: "fill", kernel: "lanczos3" })
     .raw()
     .toBuffer();

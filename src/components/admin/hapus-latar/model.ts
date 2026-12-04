@@ -20,7 +20,7 @@ export type HasilHapusLatar = {
 const SISI = 1024;
 const MODEL_WASM = "https://huggingface.co/onnx-community/BiRefNet_lite/resolve/main/onnx/model.onnx";
 const MODEL_GPU = "https://huggingface.co/onnx-community/BiRefNet_lite/resolve/main/onnx/model_fp16.onnx";
-const ORT_CDN = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.23.0/dist/";
+const ORT_CDN = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
 const CACHE_MODEL = "persama-hapus-latar-v1";
 const BATAS_SISI = 4096;
 const RATA = [0.485, 0.456, 0.406];
@@ -102,6 +102,8 @@ async function unduhModel(url: string, lapor: (persen: number) => void): Promise
 }
 
 function aturLingkungan(ort: ModulOrt) {
+  // Wajib menunjuk berkas jsep: bundel WebGPU membutuhkan simbol EP WebGPU
+  // yang tidak ada di ort-wasm-simd-threaded biasa.
   ort.env.wasm.wasmPaths = ORT_CDN;
   ort.env.wasm.proxy = false;
   const isolasi = typeof globalThis.crossOriginIsolated === "boolean" && globalThis.crossOriginIsolated;
@@ -117,7 +119,11 @@ async function siapkanSesi(lapor: (k: KemajuanHapusLatar) => void) {
 
   sesiSiap = (async () => {
     const pakaiGpu = dukungWebGpu();
-    const ort = (await (pakaiGpu ? import("onnxruntime-web/webgpu") : import("onnxruntime-web"))) as ModulOrt;
+    // Dimuat langsung dari CDN, bukan dibundel: berkas glue WASM milik ORT harus
+    // satu folder dengan bundelnya. Saat dibundel Next, glue yang dipilih tidak
+    // cocok sehingga EP WebGPU/WASM gagal ("... is not a function").
+    const alamatModul = `${ORT_CDN}${pakaiGpu ? "ort.webgpu.bundle.min.mjs" : "ort.wasm.bundle.min.mjs"}`;
+    const ort = (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ alamatModul)) as ModulOrt;
     aturLingkungan(ort);
 
     const urlModel = pakaiGpu ? MODEL_GPU : MODEL_WASM;
@@ -136,8 +142,9 @@ async function siapkanSesi(lapor: (k: KemajuanHapusLatar) => void) {
           graphOptimizationLevel: "all",
         });
         return { ort, sesi };
-      } catch {
+      } catch (galatGpu) {
         // GPU ditolak driver: pakai jalur CPU/WASM yang sama di bawah.
+        console.warn("[hapus-latar] WebGPU gagal, beralih ke WASM:", galatGpu);
       }
     }
 
@@ -152,6 +159,11 @@ async function siapkanSesi(lapor: (k: KemajuanHapusLatar) => void) {
     const sesi = await ort.InferenceSession.create(new Uint8Array(cadangan), {
       executionProviders: ["wasm"],
       graphOptimizationLevel: "all",
+    }).catch((galatWasm) => {
+      console.error("[hapus-latar] gagal membuat sesi WASM:", galatWasm);
+      throw new Error(
+        "Mesin segmentasi gagal dimuat di peramban ini. Coba peramban terbaru dengan WebGPU (Chrome/Edge 113+), atau aktifkan jalur server HAPUS_LATAR_SERVER_URL.",
+      );
     });
     return { ort, sesi };
   })().catch((galat) => {
@@ -229,7 +241,12 @@ export async function hapusLatar(berkas: Blob, lapor: (k: KemajuanHapusLatar) =>
 
     lapor({ tahap: "memprediksi", persen: 0, pesan: "Menghitung topeng latar…" });
     const masukan = keTensor(ort, bitmap);
-    const keluaran = await sesi.run({ [sesi.inputNames[0]]: masukan });
+    const keluaran = await sesi.run({ [sesi.inputNames[0]]: masukan }).catch((galatJalan) => {
+      console.error("[hapus-latar] inferensi gagal:", galatJalan);
+      throw new Error(
+        "Inferensi gagal di peramban ini (memori GPU/WASM tidak cukup). Coba gambar lebih kecil atau peramban lain.",
+      );
+    });
 
     lapor({ tahap: "menyelesaikan", persen: 0.7, pesan: "Memperhalus tepi…" });
     const alpha = keSkorAlpha(keluaran[sesi.outputNames[0]] as { data: Float32Array | Uint8Array | Uint16Array });

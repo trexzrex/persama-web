@@ -163,6 +163,70 @@ async function keTensor(ort: ModulOrt, bitmap: ImageBitmap) {
   };
 }
 
+const ALPHA_BAWAH = 8;
+const ALPHA_ATAS = 247;
+
+/**
+ * Rapikan masker: median 5x5 membuang bintik latar, kontras alpha menghapus
+ * sisa latar samar di tepi, lalu erosi 1 px memotong garis latar tipis.
+ * Samakan dengan jalur server agar hasil cadangan tidak berbeda jauh.
+ */
+function rapikanMask(sumber: Float32Array | Uint8Array, lebar: number, tinggi: number): Uint8Array {
+  const jumlah = lebar * tinggi;
+  const mentah = new Uint8Array(jumlah);
+  for (let i = 0; i < jumlah; i++) {
+    const nilai = Number(sumber[i]);
+    mentah[i] = nilai <= 1 ? Math.round(Math.min(1, Math.max(0, nilai)) * 255) : Math.round(Math.min(255, Math.max(0, nilai)));
+  }
+
+  const jendela = new Uint8Array(25);
+  const setelahMedian = new Uint8Array(jumlah);
+  for (let y = 0; y < tinggi; y++) {
+    for (let x = 0; x < lebar; x++) {
+      let k = 0;
+      for (let dy = -2; dy <= 2; dy++) {
+        const yy = Math.min(tinggi - 1, Math.max(0, y + dy));
+        for (let dx = -2; dx <= 2; dx++) {
+          jendela[k++] = mentah[yy * lebar + Math.min(lebar - 1, Math.max(0, x + dx))];
+        }
+      }
+      for (let a = 1; a < 25; a++) {
+        const nilai = jendela[a];
+        let b = a - 1;
+        while (b >= 0 && jendela[b] > nilai) {
+          jendela[b + 1] = jendela[b];
+          b--;
+        }
+        jendela[b + 1] = nilai;
+      }
+      setelahMedian[y * lebar + x] = jendela[12];
+    }
+  }
+
+  const skalaAlpha = 255 / (ALPHA_ATAS - ALPHA_BAWAH);
+  const setelahRegang = new Uint8Array(jumlah);
+  for (let i = 0; i < jumlah; i++) {
+    const nilai = (setelahMedian[i] - ALPHA_BAWAH) * skalaAlpha;
+    setelahRegang[i] = nilai <= 0 ? 0 : nilai >= 255 ? 255 : nilai;
+  }
+
+  const hasil = new Uint8Array(jumlah);
+  for (let y = 0; y < tinggi; y++) {
+    for (let x = 0; x < lebar; x++) {
+      let minimum = 255;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = Math.min(tinggi - 1, Math.max(0, y + dy));
+        for (let dx = -1; dx <= 1; dx++) {
+          const nilai = setelahRegang[yy * lebar + Math.min(lebar - 1, Math.max(0, x + dx))];
+          if (nilai < minimum) minimum = nilai;
+        }
+      }
+      hasil[y * lebar + x] = minimum;
+    }
+  }
+  return hasil;
+}
+
 function keBlob(target: HTMLCanvasElement | OffscreenCanvas) {
   if ("convertToBlob" in target) return target.convertToBlob({ type: "image/png" });
   return new Promise<Blob>((selesai, gagal) => {
@@ -191,15 +255,16 @@ export async function hapusLatar(berkas: Blob, lapor: (k: KemajuanHapusLatar) =>
     const tinggiMask = keluaranPertama.dims?.[2] ?? tinggi;
 
     lapor({ tahap: "menyelesaikan", persen: 0.7, pesan: "Merapikan tepi…" });
+    const alphaRapi = rapikanMask(dataAlpha, lebarMask, tinggiMask);
     const papanMask = kanvas(lebarMask, tinggiMask);
     const konteksMask = konteks2d(papanMask);
     const gambarMask = konteksMask.createImageData(lebarMask, tinggiMask);
-    for (let i = 0; i < dataAlpha.length; i++) {
+    for (let i = 0; i < alphaRapi.length; i++) {
       const dasar = i * 4;
       gambarMask.data[dasar] = 255;
       gambarMask.data[dasar + 1] = 255;
       gambarMask.data[dasar + 2] = 255;
-      gambarMask.data[dasar + 3] = Math.round(Math.min(1, Math.max(0, dataAlpha[i])) * 255);
+      gambarMask.data[dasar + 3] = alphaRapi[i];
     }
     konteksMask.putImageData(gambarMask, 0, 0);
 

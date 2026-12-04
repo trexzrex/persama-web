@@ -23,6 +23,14 @@ const nextConfig: NextConfig = {
   experimental: {
     globalNotFound: true,
   },
+  serverExternalPackages: ["onnxruntime-node", "sharp"],
+  outputFileTracingExcludes: {
+    "/api/hapus-latar": [
+      "node_modules/onnxruntime-node/bin/napi-v6/darwin/**",
+      "node_modules/onnxruntime-node/bin/napi-v6/win32/**",
+      "node_modules/onnxruntime-node/bin/napi-v6/linux/arm64/**",
+    ],
+  },
   images: {
     localPatterns: [
       {

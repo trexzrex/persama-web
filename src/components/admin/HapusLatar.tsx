@@ -32,6 +32,32 @@ function namaBerkas(asli: string | null | undefined) {
   return `${dasar}-tanpa-latar.png`;
 }
 
+/** Kecilkan gambar sebelum dikirim agar di bawah batas unggah server. */
+async function siapkanUnggahan(berkas: Blob): Promise<File> {
+  const bitmap = await createImageBitmap(berkas, { imageOrientation: "from-image" });
+  try {
+    const sisi = Math.max(bitmap.width, bitmap.height);
+    const faktor = sisi > 2560 ? 2560 / sisi : 1;
+    const lebar = Math.max(1, Math.round(bitmap.width * faktor));
+    const tinggi = Math.max(1, Math.round(bitmap.height * faktor));
+
+    const papan = document.createElement("canvas");
+    papan.width = lebar;
+    papan.height = tinggi;
+    const konteks = papan.getContext("2d");
+    if (!konteks) throw new Error("Kanvas 2D tidak tersedia.");
+    konteks.imageSmoothingEnabled = true;
+    konteks.imageSmoothingQuality = "high";
+    konteks.drawImage(bitmap, 0, 0, lebar, tinggi);
+
+    const gambar = await new Promise<Blob | null>((selesai) => papan.toBlob(selesai, "image/jpeg", 0.92));
+    if (!gambar) throw new Error("Gagal menyiapkan gambar.");
+    return new File([gambar], "gambar.jpg", { type: "image/jpeg" });
+  } finally {
+    bitmap.close();
+  }
+}
+
 export default function HapusLatar() {
   const { id, data } = useDocumentInfo();
   const media = (data ?? {}) as DataMedia;
@@ -78,24 +104,32 @@ export default function HapusLatar() {
       const berkas = await sumber.blob();
 
       let keluaran: HasilHapusLatar | null = null;
-      if (process.env.NEXT_PUBLIC_HAPUS_LATAR_SERVER === "1") {
-        try {
-          const badan = new FormData();
-          badan.append("file", new File([berkas], "gambar.png", { type: berkas.type || "image/png" }));
-          const balasan = await fetch("/api/hapus-latar", {
-            method: "POST",
-            body: badan,
-            credentials: "include",
-          });
-          if (balasan.ok) {
-            const blob = await balasan.blob();
+      try {
+        setKemajuan({ tahap: "menyiapkan", persen: 0.1, pesan: "Mengirim gambar ke server…" });
+        const kiriman = await siapkanUnggahan(berkas);
+        const badan = new FormData();
+        badan.append("file", kiriman);
+        const balasan = await fetch("/api/hapus-latar", {
+          method: "POST",
+          body: badan,
+          credentials: "include",
+          signal: AbortSignal.timeout(55_000),
+        });
+        const tipe = balasan.headers.get("content-type") ?? "";
+        if (balasan.ok && tipe.startsWith("image/")) {
+          const blob = await balasan.blob();
+          const lebar = Number(balasan.headers.get("x-hasil-lebar") ?? 0) || undefined;
+          const tinggi = Number(balasan.headers.get("x-hasil-tinggi") ?? 0) || undefined;
+          if (lebar && tinggi) {
+            keluaran = { blob, lebar, tinggi };
+          } else {
             const bitmap = await createImageBitmap(blob);
             keluaran = { blob, lebar: bitmap.width, tinggi: bitmap.height };
             bitmap.close();
           }
-        } catch {
-          // Layanan cadangan tidak tersedia: tetap proses di peramban.
         }
+      } catch {
+        // Server tidak tersedia: lanjut memakai model di peramban.
       }
 
       keluaran ??= await hapusLatar(berkas, setKemajuan);
@@ -146,8 +180,8 @@ export default function HapusLatar() {
         <div>
           <h3 id="persama-hapus-latar-judul">Hapus latar otomatis</h3>
           <p>
-            Segmentasi berjalan di peramban ini memakai model MODNet (khusus potret). Gambar tidak dikirim ke server
-            mana pun; model diunduh sekali lalu disimpan di cache peramban.
+            Segmentasi diproses di server PERSAMA. Bila server tidak siap, panel otomatis memakai model MODNet
+            (khusus potret) di peramban ini; model diunduh sekali lalu disimpan di cache peramban.
           </p>
         </div>
         <button

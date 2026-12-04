@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
     globalNotFound: true,
   },
   serverExternalPackages: ["onnxruntime-node", "sharp"],
+  outputFileTracingIncludes: {
+    "/api/hapus-latar": ["node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**"],
+    "/api/uji-hapus-latar": ["node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**"],
+  },
   outputFileTracingExcludes: {
     "/api/hapus-latar": [
       "node_modules/onnxruntime-node/bin/napi-v6/darwin/**",

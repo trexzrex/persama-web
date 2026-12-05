@@ -148,6 +148,32 @@
   }
 }
 
+@media (width < 56rem) {
+  .sampul {
+    gap: 0.625rem;
+    padding: 1rem 1.125rem;
+    color: var(--color-prestige);
+    background: var(--color-surface-alt);
+  }
+
+  .sampul::before { background: var(--color-tint); }
+
+  .aktif {
+    padding: 0;
+    border: 0;
+    color: inherit;
+  }
+
+  .garisTahun { color: inherit; }
+
+  .catatanBerulang { display: none; }
+
+  .bukaSampul:is(:hover, :focus-visible) { color: var(--color-prestige); }
+  .bukaSampul:focus-visible { outline-color: var(--color-prestige); }
+
+  .duaKolom .riwayat { margin-block-start: 0.5rem; }
+}
+
 @media (min-width: 56rem) {
   .duaKolom {
     grid-template: "kepala sampul" auto "riwayat sampul" auto / minmax(0, 1fr) minmax(0, 1.15fr);

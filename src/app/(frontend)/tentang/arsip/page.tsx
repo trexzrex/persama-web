@@ -15,17 +15,21 @@ export const metadata: Metadata = {
 
 type Periode = Awaited<ReturnType<typeof ambilDaftarPeriode>>[number];
 
-function CatatanPeriode({ item }: { item: Periode }) {
+function CatatanPeriode({ item, ringkasDiHp = false }: { item: Periode; ringkasDiHp?: boolean }) {
   const tahun = `${item.tahunMulai}–${item.tahunSelesai}`;
   const nama = item.nama.trim();
   const namaTersendiri = nama && nama.replace(/\s*[-–—/]\s*/g, "–") !== tahun;
 
   if (!namaTersendiri && !item.keterangan) return null;
 
+  const ringkasan = item.keterangan?.trim().replace(/\s+/g, " ")
+    .replace(/\s*[-–—/]\s*/g, "–").replace(/\.$/, "").toLowerCase();
+  const berulang = ringkasDiHp && ringkasan === `kepengurusan persama periode ${tahun}`;
+
   return (
-    <div className={arsip.catatan}>
+    <div className={`${arsip.catatan}${berulang && !namaTersendiri ? ` ${arsip.catatanBerulang}` : ""}`}>
       {namaTersendiri && <p><strong>{nama}</strong></p>}
-      {item.keterangan && <p>{item.keterangan}</p>}
+      {item.keterangan && <p className={berulang ? arsip.catatanBerulang : undefined}>{item.keterangan}</p>}
     </div>
   );
 }
@@ -66,7 +70,7 @@ export default async function ArsipPage() {
             <span>{sorotan.tahunMulai}</span><span className={arsip.garisTahun}>–</span>
             <span>{sorotan.tahunSelesai}</span>
           </p>
-          <CatatanPeriode item={sorotan} />
+          <CatatanPeriode item={sorotan} ringkasDiHp />
           <Link className={arsip.bukaSampul} href={`/tentang/arsip/${sorotan.id}`}>
             Lihat kepengurusan <Panah />
           </Link>

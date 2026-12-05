@@ -2490,184 +2490,151 @@
   color: var(--color-ruby);
 }
 
-/* Indeks ekstrakurikuler: daftar baris penuh, bukan galeri kartu. */
-.ekskulLayout {
+/* Entri ekstrakurikuler: entri editorial, bukan kartu atau tabel. */
+.entri {
+  position: relative;
   display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) minmax(12rem, 16rem);
   gap: var(--sp-24);
-  align-items: start;
-}
-
-.ekskulIndeks {
-  overflow: hidden;
-  border: 1px solid var(--color-tint);
-  border-radius: var(--radius-lg);
-  background: var(--color-white);
-}
-
-.ekskulIndeksKepala {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem var(--sp-16);
-  padding: var(--sp-12) var(--sp-24);
-  border-block-end: 1px solid var(--color-tint);
-  background: var(--color-surface-alt);
-}
-
-.ekskulIndeksJudul {
-  font-family: var(--font-display);
-  font-size: 0.9375rem;
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--color-prestige);
-}
-
-.ekskulIndeksJumlah {
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  color: #4b5f5d;
-}
-
-.ekskulBaris {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 0.25rem var(--sp-16);
-  padding: var(--sp-24);
-}
-
-.ekskulBaris + .ekskulBaris {
+  padding-block: var(--sp-32);
   border-block-start: 1px solid var(--color-tint);
 }
 
-.ekskulMonogram,
-.ekskulFoto {
-  display: grid;
-  inline-size: 56px;
-  block-size: 56px;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 10px;
-  background: var(--color-tint);
+.entri::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline-start: 0;
+  inline-size: 7px;
+  block-size: 7px;
+  background: var(--color-ruby);
+  transform: rotate(45deg);
 }
 
-.ekskulFoto {
-  position: relative;
-}
-
-.ekskulMonogram {
+.entriNomor {
+  padding-block-start: 8px;
   font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--color-prestige);
+  color: #0f7a70;
 }
 
-.ekskulTeks {
-  display: flex;
+.entriIsi {
   min-inline-size: 0;
-  flex-direction: column;
-  gap: 0.2rem;
 }
 
-.ekskulNama {
+.entriNama {
   font-family: var(--font-display);
-  font-size: 1.125rem;
+  font-size: 2.25rem;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.15;
   color: var(--color-prestige);
   overflow-wrap: anywhere;
 }
 
-.ekskulDeskripsi {
-  max-inline-size: 62ch;
-  font-size: 0.9375rem;
-  line-height: 1.55;
-  color: #4b5f5d;
+.entriDeskripsi {
+  max-inline-size: 58ch;
+  margin-block-start: var(--sp-8);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  color: #3d4f4e;
 }
 
-.ekskulStatus {
-  padding-block-start: 0.2rem;
-  font-size: 0.8125rem;
+.entriMeta {
+  min-inline-size: 0;
+}
+
+.entriStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  padding-block-start: 10px;
+  font-size: var(--text-caption);
   line-height: 1.4;
   color: #4b5f5d;
-  overflow-wrap: anywhere;
 }
 
-.ekskulTitik {
-  display: inline-block;
-  inline-size: 0.4rem;
-  block-size: 0.4rem;
-  margin-inline-end: 0.4rem;
+.entriTitik {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
   border-radius: 50%;
   background: var(--color-tropical);
-  vertical-align: 0.1em;
 }
 
-.ekskulPanel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
-  padding: var(--sp-24);
-  border-radius: var(--radius-lg);
+.entriMedia {
+  position: relative;
+  display: block;
+  inline-size: 72px;
+  block-size: 72px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
   background: var(--color-tint);
 }
 
-.ekskulPanelJudul {
-  font-family: var(--font-display);
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--color-prestige);
+.entriTautan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-12) var(--sp-32);
+  margin-block-start: var(--sp-40);
 }
 
-.ekskulPanelTeks {
-  font-size: 0.9375rem;
-  line-height: 1.55;
-  color: #33504e;
-}
-
-.ekskulPanelAksi {
-  display: grid;
+.entriTautanItem {
+  display: inline-flex;
+  align-items: center;
   gap: var(--sp-8);
-  margin-block-start: var(--sp-8);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-prestige);
+  text-decoration: none;
 }
 
-.ekskulPanelAksi .button {
-  width: 100%;
+.entriTautanItem:hover {
+  color: var(--color-ruby);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-@media (min-width: 60rem) {
-  .ekskulLayout {
-    grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
-    gap: var(--sp-32);
+@media (max-width: 60rem) {
+  .entri {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+  }
+
+  .entriMeta {
+    grid-column: 2;
   }
 }
 
 @media (max-width: 40rem) {
-  .ekskulBaris {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.25rem var(--sp-12);
-    padding: var(--sp-16);
+  .entri {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-8);
+    padding-block: var(--sp-24);
   }
 
-  .ekskulStatus {
-    grid-column: 2;
-    padding-block-start: 0.35rem;
+  .entriNomor {
+    padding-block-start: 0;
   }
 
-  .ekskulIndeksKepala {
-    padding: var(--sp-12) var(--sp-16);
+  .entriNama {
+    font-size: 1.625rem;
+    line-height: 1.2;
   }
-}
 
-@media (max-width: 30rem) {
-  .ekskulMonogram,
-  .ekskulFoto {
-    inline-size: 48px;
-    block-size: 48px;
+  .entriDeskripsi {
+    font-size: 15px;
+  }
+
+  .entriMeta {
+    grid-column: 1;
+    margin-block-start: var(--sp-8);
+  }
+
+  .entriStatus {
+    padding-block-start: 0;
   }
 }
 

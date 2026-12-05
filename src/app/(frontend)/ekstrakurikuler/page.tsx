@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { KartuEkskul } from "@/components/site/cards";
+import { EntriEkskul } from "@/components/site/cards";
 import { KeadaanKosong } from "@/components/site/ui";
 import styles from "@/components/site/site.module.css";
 import { ambilEkstrakurikuler } from "@/lib/content";
@@ -22,57 +22,36 @@ export default async function EkstrakurikulerPage() {
         Ekstrakurikuler
       </h1>
       <p className={styles.lead} style={{ marginTop: "var(--sp-16)" }}>
-        Kegiatan pengembangan minat di luar jam pelajaran. Halaman ini hanya
-        menampilkan daftar kegiatan; pendaftaran tidak dilakukan lewat situs.
+        Kegiatan pengembangan minat di luar jam pelajaran PERSAMA. Pendaftaran
+        tidak dilakukan lewat situs.
       </p>
 
-      <div className={styles.section}>
-        <div className={styles.ekskulLayout}>
-          {ekskul.length > 0 ? (
-            <section className={styles.ekskulIndeks} aria-labelledby="ekskul-daftar">
-              <div className={styles.ekskulIndeksKepala}>
-                <h2 className={styles.ekskulIndeksJudul} id="ekskul-daftar">
-                  Daftar kegiatan
-                </h2>
-                <p className={styles.ekskulIndeksJumlah}>
-                  {ekskul.length} ekstrakurikuler
-                </p>
-              </div>
-              {ekskul.map((item) => (
-                <KartuEkskul key={item.id} ekskul={item} />
-              ))}
-            </section>
-          ) : (
-            <section aria-label="Daftar ekstrakurikuler">
-              <KeadaanKosong
-                judul="Data ekstrakurikuler belum diisi"
-                teks="Admin dapat menambahkan ekstrakurikuler lewat panel. Daftarnya akan muncul otomatis di sini."
-                aksiHref="/divisi"
-                aksiLabel="Jelajahi divisi →"
-                jenis="ekskul"
-              />
-            </section>
-          )}
+      <section className={styles.section} aria-label="Daftar ekstrakurikuler">
+        {ekskul.length > 0 ? (
+          ekskul.map((item, index) => (
+            <EntriEkskul key={item.id} ekskul={item} nomor={index + 1} />
+          ))
+        ) : (
+          <KeadaanKosong
+            judul="Data ekstrakurikuler belum diisi"
+            teks="Admin dapat menambahkan ekstrakurikuler lewat panel. Daftarnya akan muncul otomatis di sini."
+            aksiHref="/divisi"
+            aksiLabel="Jelajahi divisi →"
+            jenis="ekskul"
+          />
+        )}
 
-          <aside className={styles.ekskulPanel} aria-labelledby="ekskul-jelajah">
-            <h2 className={styles.ekskulPanelJudul} id="ekskul-jelajah">
-              Ingin tahu kegiatan lain?
-            </h2>
-            <p className={styles.ekskulPanelTeks}>
-              Lihat agenda event PERSAMA atau jelajahi divisi yang menjalankan
-              program kerja.
-            </p>
-            <div className={styles.ekskulPanelAksi}>
-              <Link className={`${styles.button} ${styles.buttonPrimary}`} href="/event">
-                Lihat event
-              </Link>
-              <Link className={`${styles.button} ${styles.buttonSecondary}`} href="/divisi">
-                Lihat divisi
-              </Link>
-            </div>
-          </aside>
-        </div>
-      </div>
+        {ekskul.length > 0 ? (
+          <div className={styles.entriTautan}>
+            <Link className={styles.entriTautanItem} href="/event">
+              Lihat agenda event <span aria-hidden="true">→</span>
+            </Link>
+            <Link className={styles.entriTautanItem} href="/divisi">
+              Jelajahi divisi <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        ) : null}
+      </section>
     </>
   );
 }

@@ -127,47 +127,46 @@ export function KartuTabloid({ tabloid }: { tabloid: Tabloid }) {
   );
 }
 
-export function KartuEkskul({ ekskul }: { ekskul: Ekstrakurikuler }) {
+export function EntriEkskul({
+  ekskul,
+  nomor,
+}: {
+  ekskul: Ekstrakurikuler;
+  nomor: number;
+}) {
   const adaGambar = Boolean(
     ekskul.gambarAtauLogo && typeof ekskul.gambarAtauLogo === "object" && ekskul.gambarAtauLogo.url,
   );
   return (
-    <article className={styles.ekskulBaris}>
-      {adaGambar ? (
-        <div className={styles.ekskulFoto}>
-          <Gambar
-            media={ekskul.gambarAtauLogo}
-            alt={teksAltMedia(ekskul.gambarAtauLogo, `Logo ${ekskul.nama}`)}
-            className={styles.cardImage}
-            labelKosong="Foto menyusul"
-          />
-        </div>
-      ) : (
-        <span className={styles.ekskulMonogram} aria-hidden="true">
-          {inisialEkskul(ekskul.nama)}
-        </span>
-      )}
-      <div className={styles.ekskulTeks}>
-        <h3 className={styles.ekskulNama}>{ekskul.nama}</h3>
+    <article className={styles.entri}>
+      <span className={styles.entriNomor} aria-hidden="true">
+        {String(nomor).padStart(2, "0")}
+      </span>
+      <div className={styles.entriIsi}>
+        <h2 className={styles.entriNama}>{ekskul.nama}</h2>
         {ekskul.deskripsiSingkat ? (
-          <p className={styles.ekskulDeskripsi}>{ekskul.deskripsiSingkat}</p>
+          <p className={styles.entriDeskripsi}>{ekskul.deskripsiSingkat}</p>
         ) : null}
       </div>
-      {!adaGambar ? (
-        <p className={styles.ekskulStatus}>
-          <span className={styles.ekskulTitik} aria-hidden="true" />
-          Dokumentasi menyusul
-        </p>
-      ) : null}
+      <div className={styles.entriMeta}>
+        {adaGambar ? (
+          <span className={styles.entriMedia}>
+            <Gambar
+              media={ekskul.gambarAtauLogo}
+              alt={teksAltMedia(ekskul.gambarAtauLogo, `Logo ${ekskul.nama}`)}
+              className={styles.cardImage}
+              labelKosong="Foto menyusul"
+            />
+          </span>
+        ) : (
+          <p className={styles.entriStatus}>
+            <span className={styles.entriTitik} aria-hidden="true" />
+            Dokumentasi menyusul
+          </p>
+        )}
+      </div>
     </article>
   );
-}
-
-function inisialEkskul(nama: string) {
-  const kata = nama.replace(/\([^)]*\)/g, " ").trim().split(/\s+/).filter(Boolean);
-  if (kata.length === 0) return "";
-  if (kata.length === 1) return kata[0].slice(0, 2).toUpperCase();
-  return (kata[0][0] + kata[1][0]).toUpperCase();
 }
 
 function inisialNama(nama: string) {

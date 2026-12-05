@@ -17,7 +17,6 @@ export default async function EkstrakurikulerPage() {
 
   return (
     <>
-      <p className={styles.eyebrow}>Minat</p>
       <h1 className={styles.title} style={{ maxWidth: "18ch" }}>
         Ekstrakurikuler
       </h1>

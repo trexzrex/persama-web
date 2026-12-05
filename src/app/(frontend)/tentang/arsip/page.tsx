@@ -4,7 +4,8 @@ import Link from "next/link";
 import { KeadaanKosong } from "@/components/site/ui";
 import styles from "@/components/site/site.module.css";
 import { ambilDaftarPeriode, ambilPeriodeAktif } from "@/lib/content";
-import { tahunPeriode } from "@/lib/format";
+
+import arsip from "./arsip.module.css";
 
 export const metadata: Metadata = {
   title: "Arsip kepengurusan",
@@ -20,51 +21,56 @@ export default async function ArsipPage() {
 
   return (
     <>
-      <p className={styles.eyebrow}>Arsip</p>
-      <h1 className={styles.title} style={{ maxWidth: "18ch" }}>
-        Arsip kepengurusan
-      </h1>
-      <p className={styles.lead} style={{ marginTop: "var(--sp-16)" }}>
+      <h1 className={arsip.judul}>Arsip kepengurusan</h1>
+      <p className={arsip.pengantar}>
         Setiap periode menyimpan struktur pengurus inti dan divisinya sendiri.
         Event dan e-tabloid lama tetap tersedia di halaman masing-masing.
       </p>
 
-      <section className={styles.section} aria-label="Daftar periode">
+      <div className={arsip.isi}>
         {periode.length > 0 ? (
-          <div className={`${styles.grid} ${styles.grid2}`}>
-            {periode.map((item) => (
-              <article className={styles.divisiCard} key={item.id}>
-                <Link
-                  className={styles.cardLink}
-                  href={`/tentang/arsip/${item.id}`}
-                >
-                  <div className={styles.cardBody}>
-                    <div className={styles.cardMeta}>
-                      {item.aktif ? (
-                        <span className={`${styles.badge} ${styles.badgeRuby}`}>
-                          Aktif
-                        </span>
-                      ) : (
-                        <span className={`${styles.badge} ${styles.badgeSoft}`}>
-                          Arsip
-                        </span>
+          <ol className={arsip.daftar} role="list" aria-label="Daftar periode">
+            {periode.map((item) => {
+              const tahun = `${item.tahunMulai}–${item.tahunSelesai}`;
+              const nama = item.nama.trim();
+              const namaSamaDenganTahun = nama.replace(/\s*[-–—/]\s*/g, "–") === tahun;
+              return (
+                <li key={item.id}>
+                  <Link
+                    className={arsip.baris}
+                    href={`/tentang/arsip/${item.id}`}
+                  >
+                    <div className={arsip.periode}>
+                      <span className={arsip.tahun}>{tahun}</span>
+                      {item.aktif && (
+                        <span className={arsip.aktif}>Periode aktif</span>
                       )}
-                      <span>
-                        {item.tahunMulai}–{item.tahunSelesai}
-                      </span>
                     </div>
-                    <h2 className={styles.listTitle}>{tahunPeriode(item.nama)}</h2>
-                    {item.keterangan ? (
-                      <p className={styles.cardText}>{item.keterangan}</p>
-                    ) : null}
-                    <span className={styles.cardFooter}>
-                      Lihat kepengurusan →
-                    </span>
-                  </div>
-                </Link>
-              </article>
-            ))}
-          </div>
+                    {(!namaSamaDenganTahun || item.keterangan) && (
+                      <div className={arsip.keterangan}>
+                        {!namaSamaDenganTahun && (
+                          <p><strong>{nama}</strong></p>
+                        )}
+                        {item.keterangan && <p>{item.keterangan}</p>}
+                      </div>
+                    )}
+                    <svg
+                      className={arsip.panah}
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M4 12h15m-6-6 6 6-6 6" />
+                    </svg>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
         ) : (
           <KeadaanKosong
             judul="Belum ada periode"
@@ -74,9 +80,9 @@ export default async function ArsipPage() {
             jenis="umum"
           />
         )}
-      </section>
+      </div>
 
-      {aktif ? (
+      {aktif && !periode.some((item) => item.id === aktif.id && item.aktif) ? (
         <p className={styles.small}>
           Periode bawaan saat ini: <strong>{aktif.nama}</strong>.
         </p>

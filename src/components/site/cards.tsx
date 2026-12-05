@@ -132,11 +132,9 @@ export function KartuEkskul({ ekskul }: { ekskul: Ekstrakurikuler }) {
     ekskul.gambarAtauLogo && typeof ekskul.gambarAtauLogo === "object" && ekskul.gambarAtauLogo.url,
   );
   return (
-    <article
-      className={`${styles.ekskulKartu}${adaGambar ? ` ${styles.ekskulKartuFoto}` : ""}`}
-    >
+    <article className={styles.ekskulBaris}>
       {adaGambar ? (
-        <div className={styles.ekskulMedia}>
+        <div className={styles.ekskulFoto}>
           <Gambar
             media={ekskul.gambarAtauLogo}
             alt={teksAltMedia(ekskul.gambarAtauLogo, `Logo ${ekskul.nama}`)}
@@ -145,20 +143,22 @@ export function KartuEkskul({ ekskul }: { ekskul: Ekstrakurikuler }) {
           />
         </div>
       ) : (
-        <div className={styles.ekskulTanda} aria-hidden="true">
-          <span className={styles.ekskulInisial}>{inisialEkskul(ekskul.nama)}</span>
-        </div>
+        <span className={styles.ekskulMonogram} aria-hidden="true">
+          {inisialEkskul(ekskul.nama)}
+        </span>
       )}
-      <div className={styles.ekskulIsi}>
-        <p className={styles.ekskulLabel}>Ekstrakurikuler</p>
-        <h2 className={styles.ekskulNama}>{ekskul.nama}</h2>
+      <div className={styles.ekskulTeks}>
+        <h3 className={styles.ekskulNama}>{ekskul.nama}</h3>
         {ekskul.deskripsiSingkat ? (
           <p className={styles.ekskulDeskripsi}>{ekskul.deskripsiSingkat}</p>
         ) : null}
-        {!adaGambar ? (
-          <p className={styles.ekskulDokumentasi}>Dokumentasi menyusul</p>
-        ) : null}
       </div>
+      {!adaGambar ? (
+        <p className={styles.ekskulStatus}>
+          <span className={styles.ekskulTitik} aria-hidden="true" />
+          Dokumentasi menyusul
+        </p>
+      ) : null}
     </article>
   );
 }

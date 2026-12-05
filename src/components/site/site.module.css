@@ -2490,111 +2490,184 @@
   color: var(--color-ruby);
 }
 
-/* Kartu ekskul statis: ringkas, bukan kontrol carousel. */
-.ekskulGrid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 36rem));
-  justify-content: start;
+/* Indeks ekstrakurikuler: daftar baris penuh, bukan galeri kartu. */
+.ekskulLayout {
+  display: grid;
+  gap: var(--sp-24);
+  align-items: start;
 }
 
-.ekskulKartu {
-  display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
-  max-inline-size: 36rem;
+.ekskulIndeks {
   overflow: hidden;
   border: 1px solid var(--color-tint);
   border-radius: var(--radius-lg);
   background: var(--color-white);
-  box-shadow: var(--shadow-soft);
 }
 
-.ekskulKartuFoto {
-  grid-template-columns: 10rem minmax(0, 1fr);
-  max-inline-size: 44rem;
+.ekskulIndeksKepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem var(--sp-16);
+  padding: var(--sp-12) var(--sp-24);
+  border-block-end: 1px solid var(--color-tint);
+  background: var(--color-surface-alt);
 }
 
-.ekskulMedia {
-  position: relative;
-  min-block-size: 9rem;
-  background: var(--color-tint);
-}
-
-.ekskulTanda {
-  display: grid;
-  place-items: center;
-  background: var(--color-tint);
+.ekskulIndeksJudul {
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
   color: var(--color-prestige);
 }
 
-.ekskulInisial {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.03em;
+.ekskulIndeksJumlah {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: #4b5f5d;
 }
 
-.ekskulIsi {
+.ekskulBaris {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.25rem var(--sp-16);
+  padding: var(--sp-24);
+}
+
+.ekskulBaris + .ekskulBaris {
+  border-block-start: 1px solid var(--color-tint);
+}
+
+.ekskulMonogram,
+.ekskulFoto {
+  display: grid;
+  inline-size: 56px;
+  block-size: 56px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--color-tint);
+}
+
+.ekskulFoto {
+  position: relative;
+}
+
+.ekskulMonogram {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--color-prestige);
+}
+
+.ekskulTeks {
   display: flex;
   min-inline-size: 0;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 1.125rem 1.25rem;
-}
-
-.ekskulLabel {
-  color: #0f7a70;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.3;
+  gap: 0.2rem;
 }
 
 .ekskulNama {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.3;
   color: var(--color-prestige);
   overflow-wrap: anywhere;
 }
 
 .ekskulDeskripsi {
-  margin-block-start: 0.15rem;
+  max-inline-size: 62ch;
   font-size: 0.9375rem;
   line-height: 1.55;
-  color: #555555;
+  color: #4b5f5d;
 }
 
-.ekskulDokumentasi {
-  margin-block-start: auto;
-  padding-block-start: 0.35rem;
+.ekskulStatus {
+  padding-block-start: 0.2rem;
   font-size: 0.8125rem;
   line-height: 1.4;
-  color: color-mix(in srgb, var(--color-prestige) 80%, white);
+  color: #4b5f5d;
+  overflow-wrap: anywhere;
+}
+
+.ekskulTitik {
+  display: inline-block;
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
+  margin-inline-end: 0.4rem;
+  border-radius: 50%;
+  background: var(--color-tropical);
+  vertical-align: 0.1em;
+}
+
+.ekskulPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  padding: var(--sp-24);
+  border-radius: var(--radius-lg);
+  background: var(--color-tint);
+}
+
+.ekskulPanelJudul {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-prestige);
+}
+
+.ekskulPanelTeks {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: #33504e;
+}
+
+.ekskulPanelAksi {
+  display: grid;
+  gap: var(--sp-8);
+  margin-block-start: var(--sp-8);
+}
+
+.ekskulPanelAksi .button {
+  width: 100%;
+}
+
+@media (min-width: 60rem) {
+  .ekskulLayout {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+    gap: var(--sp-32);
+  }
+}
+
+@media (max-width: 40rem) {
+  .ekskulBaris {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.25rem var(--sp-12);
+    padding: var(--sp-16);
+  }
+
+  .ekskulStatus {
+    grid-column: 2;
+    padding-block-start: 0.35rem;
+  }
+
+  .ekskulIndeksKepala {
+    padding: var(--sp-12) var(--sp-16);
+  }
 }
 
 @media (max-width: 30rem) {
-  .ekskulKartu,
-  .ekskulKartuFoto {
-    grid-template-columns: minmax(0, 1fr);
-    max-inline-size: 100%;
-  }
-
-  .ekskulMedia {
-    min-block-size: 9rem;
-  }
-
-  .ekskulTanda {
-    min-block-size: 3rem;
-    justify-items: start;
-    padding-inline: 1.125rem;
-  }
-
-  .ekskulInisial {
-    font-size: 1.125rem;
-  }
-
-  .ekskulIsi {
-    padding: 1rem 1.125rem 1.125rem;
+  .ekskulMonogram,
+  .ekskulFoto {
+    inline-size: 48px;
+    block-size: 48px;
   }
 }
 

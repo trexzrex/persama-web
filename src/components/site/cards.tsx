@@ -132,37 +132,42 @@ export function KartuEkskul({ ekskul }: { ekskul: Ekstrakurikuler }) {
     ekskul.gambarAtauLogo && typeof ekskul.gambarAtauLogo === "object" && ekskul.gambarAtauLogo.url,
   );
   return (
-    <article className={`${styles.tumpukKartu} ${styles.ekskulDaftar}`}>
-      <div className={styles.tumpukFoto}>
-        {!adaGambar ? (
-          <div className={styles.cardBadges}>
-            <span className={styles.badgeContoh}>Contoh</span>
-          </div>
-        ) : null}
-        {adaGambar ? (
+    <article
+      className={`${styles.ekskulKartu}${adaGambar ? ` ${styles.ekskulKartuFoto}` : ""}`}
+    >
+      {adaGambar ? (
+        <div className={styles.ekskulMedia}>
           <Gambar
             media={ekskul.gambarAtauLogo}
             alt={teksAltMedia(ekskul.gambarAtauLogo, `Logo ${ekskul.nama}`)}
             className={styles.cardImage}
             labelKosong="Foto menyusul"
           />
-        ) : (
-          <div className={styles.ekskulCover}>
-            <span className={styles.ekskulCoverLabel}>EKSTRAKURIKULER</span>
-            <span className={styles.ekskulCoverSub}>
-              Dokumentasi resmi kegiatan kesiswaan
-            </span>
-          </div>
-        )}
-      </div>
-      <div className={styles.tumpukIsi}>
-        <h2 className={styles.tumpukJudul}>{ekskul.nama}</h2>
+        </div>
+      ) : (
+        <div className={styles.ekskulTanda} aria-hidden="true">
+          <span className={styles.ekskulInisial}>{inisialEkskul(ekskul.nama)}</span>
+        </div>
+      )}
+      <div className={styles.ekskulIsi}>
+        <p className={styles.ekskulLabel}>Ekstrakurikuler</p>
+        <h2 className={styles.ekskulNama}>{ekskul.nama}</h2>
         {ekskul.deskripsiSingkat ? (
-          <p className={styles.ekskulDaftarTeks}>{ekskul.deskripsiSingkat}</p>
+          <p className={styles.ekskulDeskripsi}>{ekskul.deskripsiSingkat}</p>
+        ) : null}
+        {!adaGambar ? (
+          <p className={styles.ekskulDokumentasi}>Dokumentasi menyusul</p>
         ) : null}
       </div>
     </article>
   );
+}
+
+function inisialEkskul(nama: string) {
+  const kata = nama.replace(/\([^)]*\)/g, " ").trim().split(/\s+/).filter(Boolean);
+  if (kata.length === 0) return "";
+  if (kata.length === 1) return kata[0].slice(0, 2).toUpperCase();
+  return (kata[0][0] + kata[1][0]).toUpperCase();
 }
 
 function inisialNama(nama: string) {

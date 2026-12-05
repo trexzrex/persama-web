@@ -28,7 +28,7 @@ export default async function EkstrakurikulerPage() {
 
       <section className={styles.section} aria-label="Daftar ekstrakurikuler">
         {ekskul.length > 0 ? (
-          <div className={styles.grid}>
+          <div className={`${styles.grid} ${styles.ekskulGrid}`}>
             {ekskul.map((item) => (
               <KartuEkskul key={item.id} ekskul={item} />
             ))}

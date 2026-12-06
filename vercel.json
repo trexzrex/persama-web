@@ -2,6 +2,12 @@
   "regions": ["sin1"],
   "redirects": [
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "www.persama.my.id" }],
+      "destination": "https://persama.my.id/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "www.persama.my.id" }],
       "destination": "https://persama.my.id/:path*",

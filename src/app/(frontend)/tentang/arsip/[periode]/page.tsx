@@ -47,6 +47,8 @@ export default async function ArsipPeriodePage({ params }: Props) {
         <Link href="/tentang">Tentang PERSAMA</Link>
         <span aria-hidden="true">/</span>
         <Link href="/tentang/arsip">Arsip kepengurusan</Link>
+        <span aria-hidden="true">/</span>
+        <span>Kepengurusan {periode.nama}</span>
       </nav>
 
       <p className={styles.eyebrow}>Arsip</p>
@@ -77,7 +79,13 @@ export default async function ArsipPeriodePage({ params }: Props) {
         </h2>
         <div className={styles.people} style={{ marginTop: "var(--sp-16)" }}>
           {inti.length > 0 ? (
-            inti.map((orang) => <KartuOrang key={orang.id} orang={orang} />)
+            inti.map((orang) => (
+              <KartuOrang
+                key={orang.id}
+                orang={orang}
+                tautan={periode.aktif ? "/inti-persama" : null}
+              />
+            ))
           ) : (
             <p className={styles.small}>Data pengurus inti periode ini belum ada.</p>
           )}

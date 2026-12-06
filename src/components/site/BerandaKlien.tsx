@@ -165,7 +165,7 @@ export function CarouselEvent({ events }: { events: EventBeranda[] }) {
                 {event.lokasi ? ` · ${event.lokasi}` : ""}
               </p>
               <Link className={styles.eventTombol} href={`/event/${event.slug}`}>
-                Lihat Detail →
+                Lihat kegiatan →
               </Link>
             </div>
           </article>

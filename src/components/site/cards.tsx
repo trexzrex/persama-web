@@ -35,7 +35,7 @@ export function KartuEvent({ event }: { event: EventItem }) {
             {formatRentangTanggal(event.tanggalMulai, event.tanggalSelesai)}
             {event.lokasi?.trim() ? ` · ${event.lokasi.trim()}` : ""}
           </p>
-          <span className={styles.listCta}>Lihat detail</span>
+          <span className={styles.listCta}>Lihat kegiatan →</span>
         </div>
       </Link>
     </article>
@@ -70,7 +70,7 @@ export function KartuDivisi({
           Anggota: {jumlahAnggota ?? 0} orang
         </span>
         <span className={styles.divisiCardGaris} aria-hidden="true" />
-        <span className={styles.divisiCardLinkLabel}>Lihat detail →</span>
+        <span className={styles.divisiCardLinkLabel}>Tentang divisi →</span>
       </TautanGerak>
     </article>
   );
@@ -110,7 +110,7 @@ export function KartuTabloid({ tabloid }: { tabloid: Tabloid }) {
           </p>
           <div className={styles.tabloidAksi}>
             <Link className={styles.tabloidTombolBaca} href={`/e-tabloid/${tabloid.slug}`}>
-              Baca di Situs →
+              Baca di situs →
             </Link>
             {pdf ? (
               <a className={styles.tabloidTombolUnduh} href={pdf} download>
@@ -176,7 +176,7 @@ function inisialNama(nama: string) {
   return (kata[0][0] + kata[kata.length - 1][0]).toUpperCase();
 }
 
-export function KartuOrang({ orang }: { orang: Pengurus }) {
+export function KartuOrang({ orang, tautan = "/inti-persama" }: { orang: Pengurus; tautan?: string | null }) {
   const adaFoto = Boolean(
     orang.foto && typeof orang.foto === "object" && orang.foto.url,
   );
@@ -211,10 +211,9 @@ export function KartuOrang({ orang }: { orang: Pengurus }) {
         <p className={styles.personPeriode}>Periode {tahunPeriode(orang.periode.nama)}</p>
       ) : null}
       <span className={styles.personGaris} aria-hidden="true" />
-      <Link className={styles.personTautan} href={
-        typeof orang.divisi === "object" && orang.divisi
-          ? `/divisi/${orang.divisi.slug}` : "/inti-persama"
-      }>Lihat struktur →</Link>
+      {tautan ? (
+        <Link className={styles.personTautan} href={tautan}>Lihat struktur →</Link>
+      ) : null}
     </article>
   );
 }

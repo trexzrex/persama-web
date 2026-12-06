@@ -106,13 +106,21 @@ export default async function EventPage({ searchParams }: Props) {
 
           {totalHalaman > 1 ? (
             <nav className={styles.pagination} aria-label="Halaman event">
-              <Link
-                className={`${styles.button} ${styles.buttonSecondary} ${halamanAktif === 1 ? styles.pageLinkNonaktif : ""}`}
-                href={halaman(Math.max(1, halamanAktif - 1))}
-                aria-disabled={halamanAktif === 1}
-              >
-                ← Sebelumnya
-              </Link>
+              {halamanAktif === 1 ? (
+                <span
+                  className={`${styles.button} ${styles.buttonSecondary} ${styles.pageLinkNonaktif}`}
+                  aria-disabled="true"
+                >
+                  ← Sebelumnya
+                </span>
+              ) : (
+                <Link
+                  className={`${styles.button} ${styles.buttonSecondary}`}
+                  href={halaman(halamanAktif - 1)}
+                >
+                  ← Sebelumnya
+                </Link>
+              )}
               <div className={styles.pageLinks}>
                 {Array.from({ length: totalHalaman }, (_, indeks) => indeks + 1).map(
                   (nomor) => (
@@ -127,13 +135,21 @@ export default async function EventPage({ searchParams }: Props) {
                   ),
                 )}
               </div>
-              <Link
-                className={`${styles.button} ${styles.buttonSecondary} ${halamanAktif === totalHalaman ? styles.pageLinkNonaktif : ""}`}
-                href={halaman(Math.min(totalHalaman, halamanAktif + 1))}
-                aria-disabled={halamanAktif === totalHalaman}
-              >
-                Berikutnya →
-              </Link>
+              {halamanAktif === totalHalaman ? (
+                <span
+                  className={`${styles.button} ${styles.buttonSecondary} ${styles.pageLinkNonaktif}`}
+                  aria-disabled="true"
+                >
+                  Berikutnya →
+                </span>
+              ) : (
+                <Link
+                  className={`${styles.button} ${styles.buttonSecondary}`}
+                  href={halaman(halamanAktif + 1)}
+                >
+                  Berikutnya →
+                </Link>
+              )}
             </nav>
           ) : null}
 

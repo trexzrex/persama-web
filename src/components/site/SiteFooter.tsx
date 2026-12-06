@@ -5,13 +5,13 @@ import type { PengaturanSitus } from "@/lib/types";
 
 import styles from "./site.module.css";
 
-const NAV: { href: string; label: string; hanyaLebar?: boolean }[] = [
+const NAV: { href: string; label: string }[] = [
   { href: "/", label: "Beranda" },
   { href: "/tentang", label: "Visi & Misi" },
   { href: "/divisi", label: "Divisi" },
   { href: "/event", label: "Event" },
   { href: "/e-tabloid", label: "E-Tabloid" },
-  { href: "/ekstrakurikuler", label: "Ekstrakurikuler", hanyaLebar: true },
+  { href: "/ekstrakurikuler", label: "Ekskul" },
 ];
 
 function namaInstagram(url?: string | null) {
@@ -76,9 +76,7 @@ export function SiteFooter({
             <Link
               key={item.href}
               href={item.href}
-              className={`${styles.footerNavLink} ${
-                item.hanyaLebar ? styles.footerNavEkskul : ""
-              }`}
+              className={styles.footerNavLink}
             >
               {item.label}
             </Link>

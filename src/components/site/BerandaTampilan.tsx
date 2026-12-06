@@ -291,7 +291,7 @@ export function BerandaTampilan({
                   className={styles.tabloidTombolBaca}
                   href={`/e-tabloid/${tabloidUtama.slug}`}
                 >
-                  Baca di Situs →
+                  Baca di situs →
                 </Link>
                 {unduhan ? (
                   <a

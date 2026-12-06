@@ -26,11 +26,13 @@ type Props = {
   anggota: Pengurus[];
   kegiatan?: string | null;
   program?: ProgramKerja[];
+  sebelumnya?: { nama: string; href: string };
   berikutnya?: { nama: string; href: string; foto: MediaRel };
+  kembali?: { href: string; label: string };
   ukuranFoto?: "sedang" | "besar" | "sangat-besar";
 };
 
-export function ProfilKelompok({ nama, periode, foto, tugas, anggota, kegiatan, program = [], berikutnya, ukuranFoto }: Props) {
+export function ProfilKelompok({ nama, periode, foto, tugas, anggota, kegiatan, program = [], sebelumnya, berikutnya, kembali, ukuranFoto }: Props) {
   const { pimpinan, tim } = susunanTim(anggota);
   return <GerakProfil ukuranFoto={ukuranFoto || "besar"}>
     <header className={styles.hero}>
@@ -61,6 +63,9 @@ export function ProfilKelompok({ nama, periode, foto, tugas, anggota, kegiatan, 
       <div className={styles.fotoLanjutan}><Gambar media={berikutnya.foto} alt="" className={styles.foto} labelKosong="Foto bersama belum tersedia" /></div>
       <div className={styles.lanjutanIsi}><p>Selanjutnya</p><h2>{berikutnya.nama}</h2><Link href={berikutnya.href}>Kenali {berikutnya.nama} <span aria-hidden="true">→</span></Link></div>
     </nav> : null}
-    <Link className={styles.kembali} href="/divisi">← Semua divisi</Link>
+    <nav className={styles.navigasi} aria-label="Navigasi divisi">
+      {sebelumnya ? <Link className={styles.kembali} href={sebelumnya.href}>← Sebelumnya: {sebelumnya.nama}</Link> : <span />}
+      <Link className={styles.kembali} href={kembali?.href ?? "/divisi"}>{kembali?.label ?? "← Kembali ke daftar divisi"}</Link>
+    </nav>
   </GerakProfil>;
 }

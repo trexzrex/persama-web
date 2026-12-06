@@ -64,7 +64,7 @@ export default async function DivisiPage() {
             </p>
           </div>
           <Link className={`${styles.button} ${styles.buttonSecondary}`} href="/tentang/arsip">
-            Buka arsip kepengurusan
+            Arsip kepengurusan →
           </Link>
         </div>
       </section>

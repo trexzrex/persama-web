@@ -32,8 +32,8 @@ export default async function TabloidPage() {
           <KeadaanKosong
             judul="E-Tabloid belum terbit"
             teks="Edisi pertama akan tampil di sini setelah dipublikasikan, lengkap dengan tanggal terbit dan ukuran berkas."
-            aksiHref="/"
-            aksiLabel="Kembali ke beranda"
+            aksiHref="/event"
+            aksiLabel="Lihat agenda event →"
             jenis="tabloid"
           />
         )}

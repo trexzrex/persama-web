@@ -3482,7 +3482,7 @@
 
 .pageLinkNonaktif {
   opacity: 0.45;
-  pointer-events: none;
+  cursor: default;
 }
 
 /* ---------- Pembaca PDF ---------- */
@@ -3671,10 +3671,6 @@
   text-underline-offset: 3px;
 }
 
-.footerNavEkskul {
-  display: none;
-}
-
 .footerSosial {
   display: flex;
   flex-wrap: wrap;
@@ -3774,10 +3770,6 @@
     margin-top: 12px;
     font-size: 11px;
     line-height: 14px;
-  }
-
-  .footerNavEkskul {
-    display: inline-flex;
   }
 
   .footerSosial {

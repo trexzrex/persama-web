@@ -4,11 +4,13 @@ import Link from "next/link";
 import { KeadaanKosong } from "@/components/site/ui";
 import styles from "@/components/site/site.module.css";
 import { ambilDaftarPeriode, ambilPeriodeAktif } from "@/lib/content";
+import { kanonik } from "@/lib/seo";
 
 import arsip from "./arsip.module.css";
 
 export const metadata: Metadata = {
   title: "Arsip kepengurusan",
+  alternates: kanonik("/tentang/arsip"),
   description:
     "Daftar periode kepengurusan PERSAMA SMK-SMAK Makassar. Periode aktif ditandai.",
 };

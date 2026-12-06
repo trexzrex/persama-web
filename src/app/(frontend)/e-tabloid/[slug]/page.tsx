@@ -13,6 +13,7 @@ import {
   ukuranBerkas,
 } from "@/lib/content";
 import { formatTanggal } from "@/lib/format";
+import { kanonik } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -24,6 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!tabloid) return { title: "E-Tabloid tidak ditemukan" };
   return {
     title: tabloid.judul,
+    alternates: kanonik(`/e-tabloid/${tabloid.slug}`),
     description:
       tabloid.deskripsiSingkat?.trim() ||
       `E-Tabloid ${tabloid.judul}${tabloid.edisi ? `, ${tabloid.edisi}` : ""}.`,

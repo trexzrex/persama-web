@@ -6,9 +6,11 @@ import { KeadaanKosong } from "@/components/site/ui";
 import styles from "@/components/site/site.module.css";
 import { ambilDivisi, ambilPengurus, ambilPeriodeAktif } from "@/lib/content";
 import { ringkasanDivisi } from "@/lib/divisi";
+import { kanonik } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Divisi",
+  alternates: kanonik("/divisi"),
   description:
     "Tujuh divisi PERSAMA SMK-SMAK Makassar: Humas, Diklat, Dana dan Usaha, Kerohanian Islam, Kerohanian Kristen, Seni dan Olahraga, Pemerhati Lingkungan.",
 };

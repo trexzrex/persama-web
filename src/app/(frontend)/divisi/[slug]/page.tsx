@@ -5,13 +5,14 @@ import { ProfilKelompok } from "@/components/site/ProfilKelompok";
 import { KartuEvent } from "@/components/site/cards";
 import styles from "@/components/site/site.module.css";
 import { ambilDivisi, ambilDivisiBySlug, ambilEventDivisi, ambilPengaturan, ambilPengurus } from "@/lib/content";
+import { kanonik } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const divisi = await ambilDivisiBySlug(slug);
-  return divisi ? { title: divisi.nama, description: divisi.deskripsiSingkat?.trim() || `Profil divisi ${divisi.nama} PERSAMA SMK-SMAK Makassar.` } : { title: "Divisi tidak ditemukan" };
+  return divisi ? { title: divisi.nama, alternates: kanonik(`/divisi/${divisi.slug}`), description: divisi.deskripsiSingkat?.trim() || `Profil divisi ${divisi.nama} PERSAMA SMK-SMAK Makassar.` } : { title: "Divisi tidak ditemukan" };
 }
 
 export default async function DivisiDetailPage({ params }: Props) {

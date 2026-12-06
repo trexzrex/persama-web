@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
+
 import { BerandaTampilan } from "@/components/site/BerandaTampilan";
+import { SkripJsonLd } from "@/components/site/SkripJsonLd";
 import type { EkskulBeranda, EventBeranda } from "@/components/site/BerandaKlien";
 import {
   alamatMedia,
@@ -13,7 +16,12 @@ import {
   ukuranBerkas,
 } from "@/lib/content";
 import { formatRentangTanggal, statusEvent } from "@/lib/format";
+import { ALAMAT_SITUS, absolut, kanonik } from "@/lib/seo";
 import type { EventItem, Tabloid } from "@/lib/types";
+
+export const metadata: Metadata = {
+  alternates: kanonik("/"),
+};
 
 function eventUntukBeranda(events: EventItem[]): EventItem[] {
   const akanDatang = events
@@ -98,29 +106,46 @@ export default async function Home() {
     : null;
 
   return (
-    <BerandaTampilan
-      nama={nama}
-      namaLengkap={namaLengkap}
-      sekolah={sekolah}
-      tahun={tahun}
-      fotoHero={fotoHero}
-      fotoInti={alamatMedia(periode?.fotoInti)}
-      fotoIntiAlt={teksAltMedia(periode?.fotoInti, "Foto Pengurus Inti PERSAMA")}
-      visi={visi}
-      misi={misi}
-      events={kartuEvent}
-      divisi={divisi.map((item) => ({
-        id: item.id,
-        slug: item.slug,
-        nama: item.nama,
-        fotoUrl: alamatMedia(item.fotoGrup),
-        fotoAlt: teksAltMedia(item.fotoGrup, `Foto anggota divisi ${item.nama}`),
-      }))}
-      ekskul={kartuEkskul}
-      tabloidUtama={tabloidUtama}
-      arsip={arsip}
-      unduhan={unduhan}
-      sampulUtama={sampulUtama}
-    />
+    <>
+      <SkripJsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: nama,
+          legalName: namaLengkap,
+          url: ALAMAT_SITUS,
+          logo: absolut(alamatMedia(pengaturan.logoPersama)),
+          email: pengaturan.email?.trim() || undefined,
+          sameAs: [
+            pengaturan.instagram?.trim(),
+            ...(pengaturan.mediaSosial ?? []).map((item) => item.url?.trim()),
+          ].filter((item): item is string => Boolean(item)),
+        }}
+      />
+      <BerandaTampilan
+        nama={nama}
+        namaLengkap={namaLengkap}
+        sekolah={sekolah}
+        tahun={tahun}
+        fotoHero={fotoHero}
+        fotoInti={alamatMedia(periode?.fotoInti)}
+        fotoIntiAlt={teksAltMedia(periode?.fotoInti, "Foto Pengurus Inti PERSAMA")}
+        visi={visi}
+        misi={misi}
+        events={kartuEvent}
+        divisi={divisi.map((item) => ({
+          id: item.id,
+          slug: item.slug,
+          nama: item.nama,
+          fotoUrl: alamatMedia(item.fotoGrup),
+          fotoAlt: teksAltMedia(item.fotoGrup, `Foto anggota divisi ${item.nama}`),
+        }))}
+        ekskul={kartuEkskul}
+        tabloidUtama={tabloidUtama}
+        arsip={arsip}
+        unduhan={unduhan}
+        sampulUtama={sampulUtama}
+      />
+    </>
   );
 }

@@ -6,6 +6,7 @@ import { KeadaanKosong } from "@/components/site/ui";
 import styles from "@/components/site/site.module.css";
 import { ambilEvent } from "@/lib/content";
 import { statusEvent } from "@/lib/format";
+import { kanonik } from "@/lib/seo";
 import type { EventItem } from "@/lib/types";
 
 const PER_HALAMAN = 9;
@@ -16,6 +17,7 @@ type Props = {
 
 export const metadata: Metadata = {
   title: "Event",
+  alternates: kanonik("/event"),
   description:
     "Agenda dan dokumentasi kegiatan PERSAMA SMK-SMAK Makassar: yang akan datang dan yang sudah selesai.",
 };

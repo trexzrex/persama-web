@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { ProfilKelompok } from "@/components/site/ProfilKelompok";
 import { ambilDivisi, ambilPengaturan, ambilPengurus, ambilPeriodeAktif } from "@/lib/content";
+import { kanonik } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "INTI PERSAMA",
+  title: { absolute: "INTI PERSAMA" },
+  alternates: kanonik("/inti-persama"),
   description: "Foto bersama, tugas umum, anggota, dan kegiatan Pengurus Inti PERSAMA.",
 };
 

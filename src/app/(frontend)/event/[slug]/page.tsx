@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { RichText } from "@payloadcms/richtext-lexical/react";
 
 import { GaleriEvent } from "@/components/site/GaleriEvent";
+import { SkripJsonLd } from "@/components/site/SkripJsonLd";
 import { BadgeStatus, Gambar } from "@/components/site/ui";
 import styles from "@/components/site/site.module.css";
-import { ambilEventBySlug, teksAltMedia } from "@/lib/content";
+import { alamatMedia, ambilEventBySlug, teksAltMedia } from "@/lib/content";
 import { formatRentangTanggal, statusEvent } from "@/lib/format";
+import { ALAMAT_SITUS, absolut, kanonik } from "@/lib/seo";
 import type { Divisi } from "@/lib/types";
 
 type Props = {
@@ -20,6 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!event) return { title: "Event tidak ditemukan" };
   return {
     title: event.judul,
+    alternates: kanonik(`/event/${event.slug}`),
     description:
       [event.lokasi, formatRentangTanggal(event.tanggalMulai, event.tanggalSelesai)]
         .filter(Boolean)
@@ -40,6 +43,29 @@ export default async function EventDetailPage({ params }: Props) {
 
   return (
     <>
+      <SkripJsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Event",
+          name: event.judul,
+          startDate: event.tanggalMulai,
+          endDate: event.tanggalSelesai || undefined,
+          eventStatus: "https://schema.org/EventScheduled",
+          eventAttendanceMode:
+            "https://schema.org/OfflineEventAttendanceMode",
+          location: {
+            "@type": "Place",
+            name: event.lokasi?.trim() || "SMK-SMAK Makassar",
+          },
+          image: absolut(alamatMedia(event.poster, "hero")),
+          url: `${ALAMAT_SITUS}/event/${event.slug}`,
+          organizer: {
+            "@type": "Organization",
+            name: "PERSAMA",
+            url: ALAMAT_SITUS,
+          },
+        }}
+      />
       <nav className={styles.breadcrumb} aria-label="Remah roti">
         <Link href="/event">Event</Link>
         <span aria-hidden="true">/</span>

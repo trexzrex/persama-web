@@ -10,6 +10,7 @@ import {
   ambilPeriodeById,
 } from "@/lib/content";
 import { ringkasanDivisi } from "@/lib/divisi";
+import { kanonik } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ periode: string }>;
@@ -23,6 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!data) return { title: "Arsip kepengurusan" };
   return {
     title: `Kepengurusan ${data.nama}`,
+    alternates: kanonik(`/tentang/arsip/${data.id}`),
     description: `Struktur pengurus inti dan divisi PERSAMA periode ${data.nama}.`,
   };
 }

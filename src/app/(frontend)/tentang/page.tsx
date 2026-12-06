@@ -9,9 +9,11 @@ import {
 } from "@/lib/content";
 import { BaganPembina } from "./BaganPembina";
 import styles from "./tentang.module.css";
+import { kanonik } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Tentang PERSAMA",
+  title: { absolute: "Tentang PERSAMA" },
+  alternates: kanonik("/tentang"),
   description:
     "Profil organisasi, visi, misi, penanggung jawab, dan pembina PERSAMA SMK-SMAK Makassar.",
 };

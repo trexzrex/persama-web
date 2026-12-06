@@ -5,9 +5,11 @@ import { KartuTabloid } from "@/components/site/cards";
 import { KeadaanKosong } from "@/components/site/ui";
 import styles from "@/components/site/site.module.css";
 import { ambilTabloid } from "@/lib/content";
+import { kanonik } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "E-Tabloid",
+  alternates: kanonik("/e-tabloid"),
   description:
     "Edisi tabloid digital PERSAMA SMK-SMAK Makassar. Baca di situs atau unduh berkas PDF tanpa login.",
 };

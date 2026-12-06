@@ -1,5 +1,13 @@
 {
   "regions": ["sin1"],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.persama.my.id" }],
+      "destination": "https://persama.my.id/:path*",
+      "permanent": true
+    }
+  ],
   "functions": {
     "src/app/api/hapus-latar/route.ts": {
       "memory": 2048,

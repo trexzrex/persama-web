@@ -5,9 +5,11 @@ import { EntriEkskul } from "@/components/site/cards";
 import { KeadaanKosong } from "@/components/site/ui";
 import styles from "@/components/site/site.module.css";
 import { ambilEkstrakurikuler } from "@/lib/content";
+import { kanonik } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Ekstrakurikuler",
+  alternates: kanonik("/ekstrakurikuler"),
   description:
     "Daftar ekstrakurikuler di SMK-SMAK Makassar yang dikelola PERSAMA. Daftar kegiatan saja, tanpa pendaftaran.",
 };

@@ -76,18 +76,19 @@ export default async function ArsipPeriodePage({ params }: Props) {
       ) : null}
 
       <section className={styles.section} aria-labelledby="judul-inti-arsip">
-        <h2 id="judul-inti-arsip" className={styles.sectionTitle}>
-          Pengurus inti
-        </h2>
-        <div className={styles.people} style={{ marginTop: "var(--sp-16)" }}>
+        <div className={styles.sectionHead}>
+          <h2 id="judul-inti-arsip" className={styles.sectionTitle}>
+            Pengurus inti
+          </h2>
+          {periode.aktif ? (
+            <Link className={styles.textLink} href="/inti-persama">
+              Lihat struktur lengkap →
+            </Link>
+          ) : null}
+        </div>
+        <div className={styles.people}>
           {inti.length > 0 ? (
-            inti.map((orang) => (
-              <KartuOrang
-                key={orang.id}
-                orang={orang}
-                tautan={periode.aktif ? "/inti-persama" : null}
-              />
-            ))
+            inti.map((orang) => <KartuOrang key={orang.id} orang={orang} />)
           ) : (
             <p className={styles.small}>Data pengurus inti periode ini belum ada.</p>
           )}

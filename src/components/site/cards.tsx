@@ -176,7 +176,7 @@ function inisialNama(nama: string) {
   return (kata[0][0] + kata[kata.length - 1][0]).toUpperCase();
 }
 
-export function KartuOrang({ orang, tautan = "/inti-persama" }: { orang: Pengurus; tautan?: string | null }) {
+export function KartuOrang({ orang }: { orang: Pengurus }) {
   const adaFoto = Boolean(
     orang.foto && typeof orang.foto === "object" && orang.foto.url,
   );
@@ -211,9 +211,6 @@ export function KartuOrang({ orang, tautan = "/inti-persama" }: { orang: Penguru
         <p className={styles.personPeriode}>Periode {tahunPeriode(orang.periode.nama)}</p>
       ) : null}
       <span className={styles.personGaris} aria-hidden="true" />
-      {tautan ? (
-        <Link className={styles.personTautan} href={tautan}>Lihat struktur →</Link>
-      ) : null}
     </article>
   );
 }

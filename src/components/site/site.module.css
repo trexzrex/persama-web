@@ -3064,16 +3064,6 @@
   background: #e0e6e4;
 }
 
-.personTautan {
-  grid-column: 1 / -1;
-  margin-top: 32px;
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--color-ruby);
-  text-decoration: none;
-}
-
 /* ---------- Keadaan kosong ---------- */
 
 .empty {

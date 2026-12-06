@@ -159,6 +159,25 @@ export default async function EventPage({ searchParams }: Props) {
             Menampilkan {mulai + 1}-{Math.min(mulai + PER_HALAMAN, semua.length)} dari{" "}
             {semua.length} event.
           </p>
+
+          <section className={styles.sectionTight} aria-label="Jelajahi divisi">
+            <div className={styles.callout}>
+              <div>
+                <p className={styles.calloutTitle}>
+                  Siapa yang menyiapkan kegiatan ini?
+                </p>
+                <p className={styles.small}>
+                  Kenali tujuh divisi PERSAMA, koordinator, dan program kerjanya.
+                </p>
+              </div>
+              <Link
+                className={`${styles.button} ${styles.buttonSecondary}`}
+                href="/divisi"
+              >
+                Jelajahi divisi →
+              </Link>
+            </div>
+          </section>
         </>
       )}
     </HalamanPublik>

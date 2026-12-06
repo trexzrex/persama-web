@@ -4,10 +4,16 @@ import { notFound } from "next/navigation";
 import { RichText } from "@payloadcms/richtext-lexical/react";
 
 import { GaleriEvent } from "@/components/site/GaleriEvent";
+import { KartuEvent } from "@/components/site/cards";
 import { SkripJsonLd } from "@/components/site/SkripJsonLd";
 import { BadgeStatus, Gambar } from "@/components/site/ui";
 import styles from "@/components/site/site.module.css";
-import { alamatMedia, ambilEventBySlug, teksAltMedia } from "@/lib/content";
+import {
+  alamatMedia,
+  ambilEvent,
+  ambilEventBySlug,
+  teksAltMedia,
+} from "@/lib/content";
 import { formatRentangTanggal, statusEvent } from "@/lib/format";
 import { ALAMAT_SITUS, absolut, kanonik } from "@/lib/seo";
 import type { Divisi } from "@/lib/types";
@@ -32,7 +38,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function EventDetailPage({ params }: Props) {
   const { slug } = await params;
-  const event = await ambilEventBySlug(slug);
+  const [event, semuaEvent] = await Promise.all([
+    ambilEventBySlug(slug),
+    ambilEvent(),
+  ]);
   if (!event) notFound();
 
   const status = statusEvent(event);
@@ -40,6 +49,7 @@ export default async function EventDetailPage({ params }: Props) {
   const divisi = (event.divisiPenyelenggara ?? []).filter(
     (item): item is Divisi => typeof item === "object" && item !== null,
   );
+  const lainnya = semuaEvent.filter((item) => item.id !== event.id).slice(0, 3);
 
   return (
     <>
@@ -129,6 +139,22 @@ export default async function EventDetailPage({ params }: Props) {
             Ketuk foto untuk membuka ukuran penuh.
           </p>
           <GaleriEvent foto={galeri} judul={event.judul} />
+        </section>
+      ) : null}
+
+      {lainnya.length > 0 ? (
+        <section className={styles.section} aria-labelledby="judul-event-lain">
+          <h2 id="judul-event-lain" className={styles.sectionTitle}>
+            Event lainnya
+          </h2>
+          <div
+            className={`${styles.grid} ${styles.grid3}`}
+            style={{ marginTop: "var(--sp-16)" }}
+          >
+            {lainnya.map((item) => (
+              <KartuEvent key={item.id} event={item} />
+            ))}
+          </div>
         </section>
       ) : null}
 

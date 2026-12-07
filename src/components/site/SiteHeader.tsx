@@ -54,10 +54,37 @@ export function SiteHeader({
   useEffect(() => {
     if (!terbuka) return;
 
+    const fokusable = () => {
+      const item: HTMLElement[] = [];
+      if (tombolRef.current) item.push(tombolRef.current);
+      panelRef.current
+        ?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")
+        .forEach((el) => item.push(el));
+      return item;
+    };
+
     const saatTombol = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMenuPath(null);
         tombolRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const item = fokusable();
+      if (item.length === 0) return;
+      const pertama = item[0];
+      const terakhir = item[item.length - 1];
+      const aktif = document.activeElement as HTMLElement | null;
+
+      if (event.shiftKey) {
+        if (aktif === pertama || !aktif || !item.includes(aktif)) {
+          event.preventDefault();
+          terakhir.focus();
+        }
+      } else if (aktif === terakhir) {
+        event.preventDefault();
+        pertama.focus();
       }
     };
     const saatKlikLuar = (event: MouseEvent) => {

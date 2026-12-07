@@ -60,7 +60,7 @@ export function ProfilKelompok({ nama, periode, foto, tugas, anggota, kegiatan, 
     </section>
 
     {berikutnya ? <nav className={styles.lanjutan} aria-label="Divisi berikutnya">
-      <div className={styles.fotoLanjutan}><Gambar media={berikutnya.foto} alt="" className={styles.foto} labelKosong="Foto bersama belum tersedia" /></div>
+      <div className={styles.fotoLanjutan}><Gambar media={berikutnya.foto} alt={teksAltMedia(berikutnya.foto, `Foto bersama ${berikutnya.nama}`)} className={styles.foto} labelKosong="Foto bersama belum tersedia" /></div>
       <div className={styles.lanjutanIsi}><p>Selanjutnya</p><h2>{berikutnya.nama}</h2><Link href={berikutnya.href}>Kenali {berikutnya.nama} <span aria-hidden="true">→</span></Link></div>
     </nav> : null}
     <nav className={styles.navigasi} aria-label="Navigasi divisi">

@@ -28,9 +28,6 @@ export default async function DivisiPage() {
         <p>Tugas, koordinator, anggota, dan program kerja setiap divisi PERSAMA.</p>
       </PembukaHalaman>
 
-      <nav className={styles.sectionHead} aria-label="Pengurus inti">
-        <Link className={styles.textLink} href="/inti-persama">Kenali INTI PERSAMA →</Link>
-      </nav>
       <section className={styles.section} aria-label="Daftar divisi">
         {divisi.length > 0 ? (
           <div className={`${styles.grid} ${styles.grid3}`}>
@@ -57,17 +54,29 @@ export default async function DivisiPage() {
         )}
       </section>
 
-      <section className={styles.sectionTight} aria-label="Arsip kepengurusan">
+      <section className={styles.sectionTight} aria-label="Kepengurusan">
         <div className={styles.callout}>
           <div>
-            <p className={styles.calloutTitle}>Melihat periode sebelumnya?</p>
+            <p className={styles.calloutTitle}>Kenali orang di balik divisi.</p>
             <p className={styles.small}>
-              Struktur pengurus inti dan divisi tiap periode disimpan di arsip.
+              Lihat pengurus inti periode ini, atau telusuri struktur periode
+              sebelumnya di arsip.
             </p>
           </div>
-          <Link className={`${styles.button} ${styles.buttonSecondary}`} href="/tentang/arsip">
-            Arsip kepengurusan →
-          </Link>
+          <div className={styles.calloutAksi}>
+            <Link
+              className={`${styles.button} ${styles.buttonSecondary}`}
+              href="/inti-persama"
+            >
+              Kenali INTI PERSAMA →
+            </Link>
+            <Link
+              className={`${styles.button} ${styles.buttonSecondary}`}
+              href="/tentang/arsip"
+            >
+              Arsip kepengurusan →
+            </Link>
+          </div>
         </div>
       </section>
     </HalamanPublik>

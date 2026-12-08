@@ -12,7 +12,7 @@ import styles from "./site.module.css";
 
 const MENU = [
   { href: "/", label: "Beranda" },
-  { href: "/tentang", label: "Visi & Misi" },
+  { href: "/tentang", label: "Tentang" },
   { href: "/divisi", label: "Divisi" },
   { href: "/event", label: "Event" },
   { href: "/e-tabloid", label: "E-Tabloid" },

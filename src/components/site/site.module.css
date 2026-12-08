@@ -3553,6 +3553,12 @@
   color: var(--color-plum);
 }
 
+.calloutAksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-12);
+}
+
 .socialList {
   display: flex;
   flex-wrap: wrap;

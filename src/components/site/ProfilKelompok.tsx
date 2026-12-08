@@ -13,7 +13,7 @@ function ProfilOrang({ orang, utama = false }: { orang: Pengurus; utama?: boolea
       {utama && <p className={styles.jabatan} data-jabatan>{orang.jabatan}</p>}
       <h3>{orang.nama?.trim() || "Nama belum diisi"}</h3>
       {!utama && <p className={styles.jabatan} data-jabatan>{orang.jabatan}</p>}
-      <blockquote className={styles.motto}><span>Motto</span><p>{orang.motto?.trim() ? `“${orang.motto.trim()}”` : "Motto belum diisi"}</p></blockquote>
+      {orang.motto?.trim() ? <blockquote className={styles.motto}><span>Motto</span><p>{`“${orang.motto.trim()}”`}</p></blockquote> : null}
     </div>
   </article>;
 }
@@ -40,10 +40,10 @@ export function ProfilKelompok({ nama, periode, foto, tugas, anggota, kegiatan, 
       <div className={styles.judul}><h1>{nama}</h1>{periode && <p>Periode {periode}</p>}</div>
     </header>
 
-    <section className={styles.uraian} aria-labelledby="judul-tugas">
+    {tugas.length > 0 && <section className={styles.uraian} aria-labelledby="judul-tugas">
       <h2 id="judul-tugas">Tugas Umum</h2>
-      <div>{tugas.length ? <ul>{tugas.map((item, i) => <li key={item.id ?? i}>{item.poin}</li>)}</ul> : <p className={styles.kosong}>Tugas umum belum tersedia.</p>}</div>
-    </section>
+      <div><ul>{tugas.map((item, i) => <li key={item.id ?? i}>{item.poin}</li>)}</ul></div>
+    </section>}
 
     {pimpinan.length > 0 && <section className={styles.pemimpin} aria-label="Ketua atau koordinator">
       {pimpinan.map(orang => <ProfilOrang key={orang.id} orang={orang} utama />)}
@@ -54,10 +54,10 @@ export function ProfilKelompok({ nama, periode, foto, tugas, anggota, kegiatan, 
       {tim.length > 0 && <div className={styles.anggota}>{tim.map(orang => <ProfilOrang key={orang.id} orang={orang} />)}</div>}
     </section>
 
-    <section className={styles.pekerjaan} aria-labelledby="judul-kegiatan">
-      <div className={styles.uraian}><h2 id="judul-kegiatan">What we do.</h2><div>{kegiatan?.trim() ? <p className={styles.paragraf}>{kegiatan}</p> : !program.length ? <p className={styles.kosong}>Uraian kegiatan belum tersedia.</p> : null}</div></div>
+    {(kegiatan?.trim() || program.length > 0) && <section className={styles.pekerjaan} aria-labelledby="judul-kegiatan">
+      <div className={styles.uraian}><h2 id="judul-kegiatan">Kegiatan dan program</h2><div>{kegiatan?.trim() ? <p className={styles.paragraf}>{kegiatan}</p> : null}</div></div>
       {program.length > 0 && <ul className={styles.program}>{program.map((item, i) => <li key={item.id ?? i}><h3>{item.judul}</h3>{item.keterangan && <p>{item.keterangan}</p>}</li>)}</ul>}
-    </section>
+    </section>}
 
     {berikutnya ? <nav className={styles.lanjutan} aria-label="Divisi berikutnya">
       <div className={styles.fotoLanjutan}><Gambar media={berikutnya.foto} alt={`Foto bersama ${berikutnya.nama}`} className={styles.foto} labelKosong="Foto bersama belum tersedia" /></div>

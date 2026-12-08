@@ -13,7 +13,6 @@
 .uraian p, .uraian li { max-width: 68ch; font-size: 16px; line-height: 1.9; }
 .uraian ul { margin: 0; padding-left: 22px; }
 .uraian li + li { margin-top: 12px; }
-.kosong { color: #48615e; line-height: 1.8; }
 .pemimpin { padding-block: 8px 72px; }
 .pimpinan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 56px; }
 .pimpinan + .pimpinan { margin-top: 56px; }

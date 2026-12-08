@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { KartuDivisi, KartuOrang } from "@/components/site/cards";
+import { KeadaanKosong } from "@/components/site/ui";
 import styles from "@/components/site/site.module.css";
 import {
   ambilDivisi,
@@ -75,6 +76,23 @@ export default async function ArsipPeriodePage({ params }: Props) {
         </p>
       ) : null}
 
+      {inti.length === 0 && divisi.length === 0 ? (
+        <section className={styles.section} aria-labelledby="judul-arsip-kosong">
+          <h2 id="judul-arsip-kosong" className={styles.sectionTitle}>
+            Struktur periode ini
+          </h2>
+          <div style={{ marginTop: "var(--sp-16)" }}>
+            <KeadaanKosong
+              judul="Arsip periode ini belum diisi"
+              teks={`Data pengurus inti dan divisi periode ${periode.nama} belum tersedia.`}
+              aksiHref="/tentang/arsip"
+              aksiLabel="Lihat periode lain"
+              jenis="umum"
+            />
+          </div>
+        </section>
+      ) : (
+        <>
       <section className={styles.section} aria-labelledby="judul-inti-arsip">
         <div className={styles.sectionHead}>
           <h2 id="judul-inti-arsip" className={styles.sectionTitle}>
@@ -120,6 +138,8 @@ export default async function ArsipPeriodePage({ params }: Props) {
           )}
         </div>
       </section>
+        </>
+      )}
 
       <Link className={styles.textLink} href="/tentang/arsip">
         ← Kembali ke daftar periode

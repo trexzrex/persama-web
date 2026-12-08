@@ -310,10 +310,9 @@ export function TumpukEkskul({ items }: { items: EkskulBeranda[] }) {
 
                 <div className={styles.tumpukIsi}>
                   <h3 className={styles.tumpukJudul}>{data.nama}</h3>
-                  <p className={styles.tumpukTeks}>
-                    {data.deskripsi ||
-                      "Deskripsi kegiatan akan dilengkapi oleh admin PERSAMA."}
-                  </p>
+                  {data.deskripsi ? (
+                    <p className={styles.tumpukTeks}>{data.deskripsi}</p>
+                  ) : null}
                   <Link
                     className={styles.textLink}
                     href="/ekstrakurikuler"

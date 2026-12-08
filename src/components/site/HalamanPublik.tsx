@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { alamatMedia, teksAltMedia } from "@/lib/content";
 import { formatRentangTanggal, statusEvent } from "@/lib/format";
-import type { Divisi, EventItem, Pengurus } from "@/lib/types";
+import type { Divisi, EventItem, MediaRel, Pengurus } from "@/lib/types";
 import { Gambar } from "./ui";
 import styles from "./halaman-publik.module.css";
 
@@ -27,28 +27,73 @@ export function PembukaHalaman({ judul, children, keterangan }: {
   );
 }
 
+function KartuKelompok({ nama, foto, deskripsi, data, href, labelTautan }: {
+  nama: string;
+  foto?: MediaRel;
+  deskripsi?: string | null;
+  data: { label: string; nilai: string }[];
+  href: string;
+  labelTautan: string;
+}) {
+  return (
+    <article className={styles.divisiItem}>
+      <Link className={styles.divisiTautan} href={href}>
+        <div className={styles.divisiFoto}>
+          <Gambar media={foto} alt={teksAltMedia(foto, nama)} className={styles.foto} labelKosong="Foto belum tersedia" />
+        </div>
+        <div className={styles.divisiIsi}>
+          <h2>{nama}</h2>
+          {deskripsi?.trim() ? <p className={styles.deskripsi}>{deskripsi}</p> : null}
+          <dl className={styles.divisiData}>
+            {data.map((item) => (
+              <div key={item.label}><dt>{item.label}</dt><dd>{item.nilai}</dd></div>
+            ))}
+          </dl>
+          <span className={styles.tautan}>{labelTautan} <span aria-hidden="true">→</span></span>
+        </div>
+      </Link>
+    </article>
+  );
+}
+
 export function DivisiPublik({ divisi, koordinator, jumlahAnggota }: {
   divisi: Divisi;
   koordinator?: Pengurus | null;
   jumlahAnggota: number;
 }) {
   return (
-    <article className={styles.divisiItem}>
-      <Link className={styles.divisiTautan} href={`/divisi/${divisi.slug}`}>
-        <div className={styles.divisiFoto}>
-          <Gambar media={divisi.fotoGrup || koordinator?.foto} alt={teksAltMedia(divisi.fotoGrup || koordinator?.foto, divisi.nama)} className={styles.foto} labelKosong="Foto divisi belum tersedia" />
-        </div>
-        <div className={styles.divisiIsi}>
-          <h2>{divisi.nama}</h2>
-          {divisi.deskripsiSingkat?.trim() ? <p className={styles.deskripsi}>{divisi.deskripsiSingkat}</p> : null}
-          <dl className={styles.divisiData}>
-            <div><dt>Koordinator</dt><dd>{koordinator?.nama || "Belum diisi"}</dd></div>
-            <div><dt>Anggota</dt><dd>{jumlahAnggota} orang</dd></div>
-          </dl>
-          <span className={styles.tautan}>Tentang divisi <span aria-hidden="true">→</span></span>
-        </div>
-      </Link>
-    </article>
+    <KartuKelompok
+      nama={divisi.nama}
+      foto={divisi.fotoGrup || koordinator?.foto}
+      deskripsi={divisi.deskripsiSingkat}
+      data={[
+        { label: "Koordinator", nilai: koordinator?.nama || "Belum diisi" },
+        { label: "Anggota", nilai: `${jumlahAnggota} orang` },
+      ]}
+      href={`/divisi/${divisi.slug}`}
+      labelTautan="Tentang divisi"
+    />
+  );
+}
+
+export function IntiPublik({ nama, foto, ketua, jumlahAnggota }: {
+  nama: string;
+  foto?: MediaRel;
+  ketua?: Pengurus | null;
+  jumlahAnggota: number;
+}) {
+  return (
+    <KartuKelompok
+      nama={nama}
+      foto={foto || ketua?.foto}
+      deskripsi="Pengurus inti yang mengoordinasikan divisi dan program kerja PERSAMA."
+      data={[
+        { label: "Ketua", nilai: ketua?.nama || "Belum diisi" },
+        { label: "Anggota", nilai: `${jumlahAnggota} orang` },
+      ]}
+      href="/inti-persama"
+      labelTautan="Kenali INTI PERSAMA"
+    />
   );
 }
 

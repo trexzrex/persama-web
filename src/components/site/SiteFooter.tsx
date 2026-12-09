@@ -30,17 +30,22 @@ export function SiteFooter({
   periode,
   logoSekolah,
   logoPersama,
+  adaTabloid = true,
 }: {
   pengaturan: PengaturanSitus;
   periode?: string | null;
   logoSekolah: string;
   logoPersama: string;
+  adaTabloid?: boolean;
 }) {
   const nama = pengaturan.namaSitus?.trim() || "PERSAMA";
   const sekolah = pengaturan.sekolah?.trim() || "SMK-SMAK Makassar";
   const instagram = pengaturan.instagram?.trim();
   const email = pengaturan.email?.trim();
   const igLabel = namaInstagram(instagram);
+  const nav = adaTabloid
+    ? NAV
+    : NAV.filter((item) => item.href !== "/e-tabloid");
   const tahun =
     periode?.trim().split("/")[0]?.trim() ||
     String(new Date().getFullYear());
@@ -72,7 +77,7 @@ export function SiteFooter({
         </p>
 
         <nav className={styles.footerNav} aria-label="Menu footer">
-          {NAV.map((item) => (
+          {nav.map((item) => (
             <Link
               key={item.href}
               href={item.href}

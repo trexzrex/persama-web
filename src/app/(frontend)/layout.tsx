@@ -5,7 +5,7 @@ import { GerakSitus } from "@/components/site/motion/GerakSitus";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import styles from "@/components/site/site.module.css";
-import { alamatMedia, ambilPengaturan, ambilPeriodeAktif } from "@/lib/content";
+import { alamatMedia, ambilPengaturan, ambilPeriodeAktif, ambilTabloid } from "@/lib/content";
 import { tahunPeriode } from "@/lib/format";
 
 import "../globals.css";
@@ -71,9 +71,10 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [pengaturan, periode] = await Promise.all([
+  const [pengaturan, periode, tabloid] = await Promise.all([
     ambilPengaturan(),
     ambilPeriodeAktif(),
+    ambilTabloid(),
   ]);
   const logoSekolah = alamatMedia(pengaturan.logoSekolah) || "/smak.png";
   const logoPersama = alamatMedia(pengaturan.logoPersama) || "/persama.png";
@@ -90,6 +91,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             pengaturan={pengaturan}
             periode={tahun}
             logo={logoPersama}
+            adaTabloid={tabloid.length > 0}
           />
           <main className={styles.main} id="utama" tabIndex={-1}>
             {children}
@@ -99,6 +101,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             periode={tahun}
             logoSekolah={logoSekolah}
             logoPersama={logoPersama}
+            adaTabloid={tabloid.length > 0}
           />
         </div></GerakSitus>
       </body>

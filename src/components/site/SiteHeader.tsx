@@ -28,15 +28,20 @@ export function SiteHeader({
   pengaturan,
   periode,
   logo,
+  adaTabloid = true,
 }: {
   pengaturan: PengaturanSitus;
   periode?: string | null;
   logo: string;
+  adaTabloid?: boolean;
 }) {
   const nama = pengaturan.namaSitus?.trim() || "PERSAMA";
   const sekolah = pengaturan.sekolah?.trim() || "SMK-SMAK Makassar";
   const tahun = periode?.trim() || "2026/2027";
   const pathname = usePathname();
+  const menu = adaTabloid
+    ? MENU
+    : MENU.filter((item) => item.href !== "/e-tabloid");
 
   const [menuPath, setMenuPath] = useState<string | null>(null);
   const terbuka = menuPath === pathname;
@@ -132,7 +137,7 @@ export function SiteHeader({
         </Link>
 
         <nav className={styles.primaryNav} aria-label="Menu utama">
-          {MENU.map((item) => {
+          {menu.map((item) => {
             const aktif = menuAktif(pathname, item.href);
             return (
               <Link
@@ -174,7 +179,7 @@ export function SiteHeader({
           hidden={!terbuka}
         >
           <nav aria-label="Menu ponsel">
-            {MENU.map((item) => {
+            {menu.map((item) => {
               const aktif = menuAktif(pathname, item.href);
               return (
                 <Link

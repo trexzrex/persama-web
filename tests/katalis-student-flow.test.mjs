@@ -63,6 +63,10 @@ test('only the exact registered and enabled NIS starts a session, even with a le
     action: 'change', session: login.session, currentPassword: nis, newPassword: '111111',
   }), { status: 'invalid' });
   assert.deepEqual(await studentOperation(pool, config, { action: 'session', session: login.session }), { status: 'ok' });
+  await admin.query('UPDATE katalis_private.student SET official_name = $2 WHERE id = $1', [id, 'Siswa Uji']);
+  assert.deepEqual(await studentOperation(pool, config, { action: 'session', session: login.session }), {
+    status: 'ok', officialName: 'Siswa Uji',
+  });
   assert.deepEqual(await studentOperation(pool, config, { action: 'logout', session: login.session }), { status: 'ok' });
   assert.deepEqual(await studentOperation(pool, config, { action: 'session', session: login.session }), { status: 'invalid' });
   const again = await studentOperation(pool, config, { action: 'login', nis, password: nis, ip: '127.0.0.1' });

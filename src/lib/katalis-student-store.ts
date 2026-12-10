@@ -25,6 +25,15 @@ export function studentPool(config: StudentConfig): Pool {
 }
 const INVALID = { status: 'invalid' } as const;
 const OK = { status: 'ok' } as const;
+const unsafeName = /[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u;
+
+// The account name is shown back to the signed-in student on the KATALIS
+// aspiration page. It is never used for authentication or authorization.
+function accountName(value: unknown) {
+  return typeof value === 'string' && value.length <= 120 && value === value.trim() &&
+    /\p{L}/u.test(value) && !unsafeName.test(value) ? value : null;
+}
+
 // Sessions issued under the previous password policy are no longer valid.
 export const SESSION_PURPOSE = 'nis-session';
 
@@ -74,5 +83,16 @@ export async function studentOperation(pool: Pool, config: StudentConfig, body: 
   const session = await pool.query(
     `SELECT 1 FROM katalis_private.session AS session JOIN katalis_private.student AS student ON student.id = session.student_id
      WHERE session.digest = $1 AND session.expires_at > now() AND student.enabled`, [digest]);
-  return session.rowCount ? OK : INVALID;
+  if (!session.rowCount) return INVALID;
+  // The name is display-only. A failed lookup keeps the session valid and
+  // simply omits the name instead of turning a good login into an error.
+  try {
+    const { rows } = await pool.query<{ officialName: string | null }>(
+      `SELECT official_name AS "officialName" FROM katalis_private.student
+       WHERE id = (SELECT student_id FROM katalis_private.session WHERE digest = $1)`, [digest]);
+    const name = accountName(rows[0]?.officialName);
+    return name ? { status: 'ok', officialName: name } : OK;
+  } catch {
+    return OK;
+  }
 }

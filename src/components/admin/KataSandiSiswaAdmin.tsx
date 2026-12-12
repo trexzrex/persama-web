@@ -30,7 +30,9 @@ export default async function KataSandiSiswaAdmin({ initPageResult, params, sear
         [studentDigest(settings.key, "nis", nis)],
       );
       found = rows[0] ?? null;
-    } catch {
+    } catch (error) {
+      // Log the failure reason only; never identifiers or query parameters.
+      req.payload.logger.error({ err: error, msg: "kata-sandi-siswa lookup failed" });
       unavailable = true;
     }
   }

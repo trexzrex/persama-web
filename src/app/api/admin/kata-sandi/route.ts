@@ -60,7 +60,8 @@ export async function POST(request: Request) {
     );
     const changed = rows[0]?.changed ?? 0;
     return kembali(`/admin/kata-sandi-siswa?nis=${encodeURIComponent(nis)}&hasil=${changed ? "reset" : "tidak-ada"}`);
-  } catch {
+  } catch (error) {
+    payload.logger.error({ err: error, msg: "kata-sandi reset failed" });
     return kembali(`/admin/kata-sandi-siswa?nis=${encodeURIComponent(nis)}&hasil=galat`);
   }
 }

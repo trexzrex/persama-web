@@ -19,7 +19,7 @@ export async function TautanPendaftaranKatalis({ user }: { user?: TypedUser | nu
   if (!settings || !user) return null;
   // Keep unrelated admin screens usable if the student DB is unavailable.
   const assigned = await registrationReviewer(studentPool(settings), user).catch(() => false);
-  return assigned ? <a className="persama-admin-storage-link" href={path}>Pengajuan KATALIS</a> : null;
+  return assigned ? <a className="nav__link" href={path}><span className="nav__link-label">Pengajuan KATALIS</span></a> : null;
 }
 
 export default async function PendaftaranKatalisAdmin({ initPageResult, params, searchParams, user }: AdminViewServerProps) {

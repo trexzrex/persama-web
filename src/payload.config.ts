@@ -56,8 +56,8 @@ export default buildConfig({
       },
       beforeLogin: ["@/components/admin/IdentitasAdmin#PengantarLogin"],
       beforeDashboard: ["@/components/admin/RingkasanAdmin"],
-      beforeNavLinks: ["@/components/admin/IdentitasAdmin#TautanDashboard", ...(liveKatalisRegistration ? ["@/components/admin/PendaftaranKatalisAdmin#TautanPendaftaranKatalis"] : [])],
-      afterNavLinks: ["@/components/admin/IdentitasAdmin#TautanSitus"],
+      beforeNavLinks: ["@/components/admin/IdentitasAdmin#TautanDashboard"],
+      afterNavLinks: ["@/components/admin/TautanKatalisAdmin#default", "@/components/admin/IdentitasAdmin#TautanSitus"],
       views: {
         dashboard: { Component: "@/components/admin/TampilanUtamaAdmin#DashboardUtama" },
         login: { Component: "@/components/admin/TampilanUtamaAdmin#LoginUtama" },

@@ -3,7 +3,7 @@ export function hitungKuota(terpakai: number | null, total: number) {
   const persen = terpakai * 100 / total;
   return {
     persen, bar: Math.min(100, persen), sisa: Math.max(0, total - terpakai),
-    status: persen >= 100 ? "Melebihi acuan gratis" : persen >= 90 ? "Hampir penuh" : persen >= 80 ? "Perlu perhatian" : "Normal",
+    status: persen >= 100 ? "Melebihi kapasitas gratis" : persen >= 90 ? "Hampir penuh" : persen >= 80 ? "Perlu perhatian" : "Normal",
   };
 }
 

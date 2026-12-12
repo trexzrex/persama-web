@@ -191,7 +191,6 @@ html[data-theme='light'] { --theme-bg: #fafbfb; --theme-elevation-500: #526760; 
 .persama-storage-glass meter::-moz-meter-bar { background: linear-gradient(90deg, #144647, #248b80); border-radius: 2rem; }
 .persama-storage-glass[data-warning="true"] meter::-moz-meter-bar { background: #a35b10; }
 .persama-storage-detail { margin: .85rem 0; font-size: .9375rem; font-weight: 700; }
-.persama-storage-note { margin: 0; font-size: .875rem; line-height: 1.6; }
 .persama-storage-unavailable { border: 1px dashed #668d87; padding: .75rem; border-radius: .5rem; }
 .persama-storage-controls { max-width: 26rem; }
 .persama-storage-controls small { display: block; margin-top: .6rem; line-height: 1.5; }

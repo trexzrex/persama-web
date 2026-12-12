@@ -4,6 +4,7 @@ import type { DatabaseAdapter } from 'payload';
 import { Pool as PgPool } from 'pg';
 
 import { type StudentConfig, STUDENT_NIS, STUDENT_PROOF, studentDigest } from './katalis-student-access';
+import { hashPassword, isNewPassword, PASSWORD_MAX, usesPassword, verifyPassword } from './katalis-password';
 
 type Pool = DatabaseAdapter['pool'];
 const pools = new Map<string, PgPool>();
@@ -25,6 +26,8 @@ export function studentPool(config: StudentConfig): Pool {
 }
 const INVALID = { status: 'invalid' } as const;
 const OK = { status: 'ok' } as const;
+const WRONG_PASSWORD = { status: 'wrong-password' } as const;
+const INVALID_FIELDS = { status: 'invalid-fields' } as const;
 const unsafeName = /[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u;
 
 // The account name is shown back to the signed-in student on the KATALIS
@@ -56,25 +59,62 @@ async function expireOldRows(pool: Pool) {
 
 async function login(pool: Pool, config: StudentConfig, body: Record<string, unknown>) {
   const { nis, password, ip } = body;
-  if (typeof nis !== 'string' || !STUDENT_NIS.test(nis) || password !== nis) return INVALID;
+  if (typeof nis !== 'string' || !STUDENT_NIS.test(nis)) return INVALID;
+  if (typeof password !== 'string' || password.length < 1 || password.length > PASSWORD_MAX) return INVALID;
   const nisDigest = studentDigest(config.key, 'nis', nis);
   const address = typeof ip === 'string' && ip.length <= 64 && isIP(ip) ? ip : 'unknown';
   if (!await underLimit(pool, studentDigest(config.key, 'ip', address), 240) ||
       !await underLimit(pool, studentDigest(config.key, 'login', nis), 10)) return { status: 'limited' };
   await expireOldRows(pool);
+  // Accounts that never changed their password accept the NIS. Once a password
+  // hash exists, only that password is accepted.
+  const { rows } = await pool.query<{ id: string; passwordHash: string | null }>(
+    `SELECT id, password_hash AS "passwordHash" FROM katalis_private.student
+     WHERE nis_digest = $1 AND enabled`, [nisDigest]);
+  const account = rows[0];
+  if (!account || !verifyPassword(account.passwordHash, nis, password)) return INVALID;
   const session = randomBytes(32).toString('hex');
-  const result = await pool.query(
-    `WITH account AS (
-      SELECT id FROM katalis_private.student WHERE nis_digest = $2 AND enabled FOR UPDATE
-    ) INSERT INTO katalis_private.session (digest, student_id) SELECT $1, id FROM account`,
-    [studentDigest(config.key, SESSION_PURPOSE, session), nisDigest]);
-  return result.rowCount ? { status: 'ok', session } : INVALID;
+  await pool.query(
+    'INSERT INTO katalis_private.session (digest, student_id) VALUES ($1, $2)',
+    [studentDigest(config.key, SESSION_PURPOSE, session), account.id]);
+  return { status: 'ok', session };
+}
+
+// Only a signed-in student can replace their own password. The current
+// credential is either the stored hash or, before the first change, the NIS.
+async function changePassword(pool: Pool, config: StudentConfig, body: Record<string, unknown>) {
+  const { session, current, next } = body;
+  if (typeof session !== 'string' || !STUDENT_PROOF.test(session)) return INVALID;
+  if (typeof current !== 'string' || current.length < 1 || current.length > PASSWORD_MAX) return INVALID_FIELDS;
+  if (!isNewPassword(next) || current === next) return INVALID_FIELDS;
+  const digest = studentDigest(config.key, SESSION_PURPOSE, session);
+  if (!await underLimit(pool, studentDigest(config.key, 'password', digest), 10)) return { status: 'limited' };
+  const { rows } = await pool.query<{ id: string; nisDigest: string; passwordHash: string | null }>(
+    `SELECT student.id, student.nis_digest AS "nisDigest", student.password_hash AS "passwordHash"
+     FROM katalis_private.session AS session
+     JOIN katalis_private.student AS student ON student.id = session.student_id
+     WHERE session.digest = $1 AND session.expires_at > now() AND student.enabled`, [digest]);
+  const account = rows[0];
+  if (!account) return INVALID;
+  const matches = usesPassword(account.passwordHash)
+    ? verifyPassword(account.passwordHash, '', current)
+    : studentDigest(config.key, 'nis', current) === account.nisDigest;
+  if (!matches) return WRONG_PASSWORD;
+  // A new password equal to the NIS would undo the point of the change.
+  if (studentDigest(config.key, 'nis', next) === account.nisDigest) return INVALID_FIELDS;
+  await pool.query('UPDATE katalis_private.student SET password_hash = $2 WHERE id = $1',
+    [account.id, hashPassword(next)]);
+  // Keep the session that made the change; other devices must sign in again.
+  await pool.query('DELETE FROM katalis_private.session WHERE student_id = $1 AND digest <> $2',
+    [account.id, digest]);
+  return OK;
 }
 
 export async function studentOperation(pool: Pool, config: StudentConfig, body: Record<string, unknown>) {
   if (body.action === 'login') return login(pool, config, body);
   if (typeof body.session !== 'string' || !STUDENT_PROOF.test(body.session)) return INVALID;
   const digest = studentDigest(config.key, SESSION_PURPOSE, body.session);
+  if (body.action === 'password') return changePassword(pool, config, body);
   if (body.action === 'logout') {
     await pool.query('DELETE FROM katalis_private.session WHERE digest = $1', [digest]);
     return OK;

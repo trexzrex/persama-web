@@ -66,6 +66,11 @@ export default buildConfig({
           path: "/penyimpanan",
           meta: { title: "Penyimpanan" },
         },
+        kataSandiSiswa: {
+          Component: "@/components/admin/KataSandiSiswaAdmin#default",
+          path: "/kata-sandi-siswa",
+          meta: { title: "Kata sandi siswa", robots: "noindex, nofollow" },
+        },
         forgot: {
           Component: "@/components/admin/LupaSandi#default",
           path: "/forgot",

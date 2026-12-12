@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { alamatMedia, ambilPengaturan } from "@/lib/content";
+import { studentConfig } from "@/lib/katalis-student-access";
 
 const LOGO_BAWAAN = "/persama.png";
 
@@ -49,6 +50,15 @@ export function TautanDashboard() {
         </svg>
         Penyimpanan
       </Link>
+      {studentConfig() && (
+        <Link className="persama-admin-storage-link" href="/admin/kata-sandi-siswa">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <rect x="4" y="10" width="16" height="10" rx="2" />
+            <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+          </svg>
+          Kata sandi siswa
+        </Link>
+      )}
     </div>
   );
 }

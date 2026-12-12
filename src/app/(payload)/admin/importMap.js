@@ -38,6 +38,7 @@ import { DashboardUtama as DashboardUtama_4f7cd2075c5792844886e4928e9eb7a9 } fro
 import { LoginUtama as LoginUtama_4f7cd2075c5792844886e4928e9eb7a9 } from '@/components/admin/TampilanUtamaAdmin'
 import { default as default_1cf74e9d947d8622d8fe08441412ae57 } from '@/components/admin/PenyimpananAdmin'
 import { default as default_3d28e9131aed41eb717894177150fa8b } from '@/components/admin/LupaSandi'
+import { default as default_8f4c2d1e6b9a4f3c8d7e5a1b2c3d4e5f } from '@/components/admin/KataSandiSiswaAdmin'
 import { default as default_d6da483086111dc69ce5de813445a507 } from '@/components/admin/PengajuanUjiAdmin'
 import { default as default_453891766278661e06e6f4e761dc89f5 } from '@/components/admin/PendaftaranKatalisAdmin'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
@@ -84,6 +85,7 @@ export const importMap = {
   "@/components/admin/TampilanUtamaAdmin#LoginUtama": LoginUtama_4f7cd2075c5792844886e4928e9eb7a9,
   "@/components/admin/PenyimpananAdmin#default": default_1cf74e9d947d8622d8fe08441412ae57,
   "@/components/admin/LupaSandi#default": default_3d28e9131aed41eb717894177150fa8b,
+  "@/components/admin/KataSandiSiswaAdmin#default": default_8f4c2d1e6b9a4f3c8d7e5a1b2c3d4e5f,
   "@/components/admin/PengajuanUjiAdmin#default": default_d6da483086111dc69ce5de813445a507,
   "@/components/admin/PendaftaranKatalisAdmin#default": default_453891766278661e06e6f4e761dc89f5,
   "@/components/admin/HapusLatar#default": default_hapusLatar0a1b2c3d4e5f6071,

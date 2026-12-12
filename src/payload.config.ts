@@ -71,6 +71,11 @@ export default buildConfig({
           path: "/kata-sandi-siswa",
           meta: { title: "Kata sandi siswa", robots: "noindex, nofollow" },
         },
+        imporSiswa: {
+          Component: "@/components/admin/ImporSiswaAdmin#default",
+          path: "/impor-siswa",
+          meta: { title: "Data siswa", robots: "noindex, nofollow" },
+        },
         forgot: {
           Component: "@/components/admin/LupaSandi#default",
           path: "/forgot",

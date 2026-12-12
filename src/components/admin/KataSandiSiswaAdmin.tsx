@@ -31,9 +31,24 @@ export default async function KataSandiSiswaAdmin({ initPageResult, params, sear
       );
       found = rows[0] ?? null;
     } catch (error) {
-      // Log the failure reason only; never identifiers or query parameters.
-      req.payload.logger.error({ err: error, msg: "kata-sandi-siswa lookup failed" });
-      unavailable = true;
+      // Production may not have official_name yet (schema predates the name
+      // import). Fall back to a lookup without it instead of failing hard.
+      try {
+        const { rows } = await studentPool(settings).query<Found>(
+          `SELECT NULL::text AS name,
+                  (password_hash IS NOT NULL AND password_hash <> '') AS "hasPassword"
+           FROM katalis_private.student
+           WHERE nis_digest = $1 AND enabled`,
+          [studentDigest(settings.key, "nis", nis)],
+        );
+        found = rows[0] ?? null;
+      } catch (retryError) {
+        req.payload.logger.error({ err: retryError, msg: "kata-sandi-siswa lookup failed" });
+        unavailable = true;
+      }
+      if (!found && !(error instanceof Error && "code" in error && (error as { code?: string }).code === "42703")) {
+        req.payload.logger.error({ err: error, msg: "kata-sandi-siswa lookup failed" });
+      }
     }
   }
   const result = searchParams?.hasil;

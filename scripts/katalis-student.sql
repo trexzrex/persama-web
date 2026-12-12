@@ -10,6 +10,10 @@ CREATE TABLE IF NOT EXISTS katalis_private.student (
   enabled boolean NOT NULL DEFAULT true
 );
 
+-- Roster name shown back to the signed-in student. Older databases gain the
+-- column by running this script again; it never stores the raw NIS.
+ALTER TABLE katalis_private.student ADD COLUMN IF NOT EXISTS official_name text;
+
 CREATE TABLE IF NOT EXISTS katalis_private.session (
   digest text PRIMARY KEY CHECK (digest ~ '^[0-9a-f]{64}$'),
   student_id uuid NOT NULL REFERENCES katalis_private.student(id) ON DELETE CASCADE,

@@ -78,7 +78,8 @@ export default async function ImporSiswaAdmin({ initPageResult, params, searchPa
           <header className="persama-impor-kepala">
             <h1 id="judul-impor">Unggah daftar siswa</h1>
             <p>
-              Tambahkan akun KATALIS untuk NIS baru dan isi nama yang masih kosong.
+              Unggah berkas absensi umum yang memuat NIS dan nama seluruh siswa dari semua kelas.
+              Berkas ini dipakai untuk membuat akun KATALIS baru dan melengkapi nama yang masih kosong.
             </p>
           </header>
 

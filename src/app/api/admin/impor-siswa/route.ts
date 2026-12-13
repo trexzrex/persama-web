@@ -1,8 +1,10 @@
 import config from "@payload-config";
 import { getPayload } from "payload";
+import type { PoolClient } from "pg";
 
 import { studentConfig, studentDigest } from "@/lib/katalis-student-access";
 import { studentPool } from "@/lib/katalis-student-store";
+import { encryptNis } from "@/lib/katalis-directory";
 import { parseBlocked, parseRosterCsv, parseRosterPdf, type RosterReport, type RosterStudent } from "@/lib/katalis-roster-parse";
 
 const MAX_BYTES = 15_000_000;
@@ -18,19 +20,20 @@ function kembali(laporan: Record<string, number | string>) {
 }
 
 async function upsertStudents(
-  pool: ReturnType<typeof studentPool>,
-  digests: readonly (readonly [string, string])[],
+  client: PoolClient,
+  entries: readonly (readonly [string, string, string])[],
 ) {
   let baru = 0;
-  for (let start = 0; start < digests.length; start += BATCH) {
-    const batch = digests.slice(start, start + BATCH);
-    const values = batch.map((_, i) => `($${2 * i + 1}::text, $${2 * i + 2}::text)`).join(", ");
-    const { rows } = await pool.query<{ baru: number }>(`
-      WITH input(digest, name) AS (VALUES ${values}), ins AS (
-        INSERT INTO katalis_private.student AS siswa (nis_digest, official_name)
-          SELECT digest, name FROM input
+  for (let start = 0; start < entries.length; start += BATCH) {
+    const batch = entries.slice(start, start + BATCH);
+    const values = batch.map((_, i) => `($${3 * i + 1}::text, $${3 * i + 2}::text, $${3 * i + 3}::text)`).join(", ");
+    const { rows } = await client.query<{ baru: number }>(`
+      WITH input(digest, name, encrypted) AS (VALUES ${values}), ins AS (
+        INSERT INTO katalis_private.student AS siswa (nis_digest, official_name, nis_encrypted)
+          SELECT digest, name, encrypted FROM input
           ON CONFLICT (nis_digest) DO UPDATE
-            SET official_name = COALESCE(siswa.official_name, EXCLUDED.official_name)
+            SET official_name = COALESCE(siswa.official_name, EXCLUDED.official_name),
+                nis_encrypted = COALESCE(siswa.nis_encrypted, EXCLUDED.nis_encrypted)
           RETURNING (xmax = 0) AS inserted
       )
       SELECT count(*) FILTER (WHERE inserted)::int AS baru FROM ins`, batch.flat());
@@ -42,7 +45,7 @@ async function upsertStudents(
 /**
  * Unggah daftar siswa (PDF daftar hadir atau CSV/TSV ber kolom NIS + NAMA).
  * NIS baru masuk sebagai akun siswa; nama diisi hanya untuk akun yang belum
- * punya nama. NIS mentah tidak pernah disimpan — hanya digest HMAC-nya.
+ * punya nama. Simpan HMAC untuk login dan salinan terenkripsi untuk daftar admin.
  */
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
@@ -87,8 +90,8 @@ export async function POST(request: Request) {
     parsed = /\.pdf$/i.test(file.name)
       ? await parseRosterPdf(bytes)
       : parseRosterCsv(new TextDecoder("utf-8", { fatal: false }).decode(bytes));
-  } catch (error) {
-    payload.logger.error({ err: error, msg: "impor-siswa parse failed" });
+  } catch {
+    payload.logger.error("impor-siswa parse failed");
     return kembali({ hasil: "galat" });
   }
   if (parseBlocked(parsed.report)) {
@@ -96,28 +99,30 @@ export async function POST(request: Request) {
   }
   if (parsed.students.length === 0) return kembali({ hasil: "kosong", ...parsed.report });
 
-  const digests = parsed.students.map(student =>
-    [studentDigest(settings.key, "nis", student.nis), student.name] as const);
   try {
-    const pool = studentPool(settings);
-    const { rows } = await pool.query<{ before: number }>(
-      `SELECT count(*)::int AS before FROM katalis_private.student
-       WHERE nis_digest = ANY($1::text[]) AND official_name IS NOT NULL`,
-      [digests.map(([digest]) => digest)]);
-    const namedBefore = rows[0]?.before ?? 0;
-    const { baru } = await upsertStudents(pool, digests);
-    const { rows: after } = await pool.query<{ after: number }>(
-      `SELECT count(*)::int AS after FROM katalis_private.student
-       WHERE nis_digest = ANY($1::text[]) AND official_name IS NOT NULL`,
-      [digests.map(([digest]) => digest)]);
-    const namedAfter = after[0]?.after ?? 0;
-    return kembali({
-      hasil: "ok", siswa: parsed.students.length,
-      baru, terisi: namedAfter - namedBefore, sudah: namedBefore,
-      ...parsed.report,
-    });
-  } catch (error) {
-    payload.logger.error({ err: error, msg: "impor-siswa failed" });
+    const entries = parsed.students.map(student => {
+      const digest = studentDigest(settings.key, "nis", student.nis);
+      return [digest, student.name, encryptNis(settings.key, digest, student.nis)] as const;
+    }).sort(([a], [b]) => a.localeCompare(b));
+    const client = await studentPool(settings).connect();
+    try {
+      await client.query("BEGIN ISOLATION LEVEL SERIALIZABLE");
+      const { rows } = await client.query<{ before: number }>(
+        `SELECT count(*)::int AS before FROM katalis_private.student
+         WHERE nis_digest = ANY($1::text[]) AND official_name IS NOT NULL`,
+        [entries.map(([digest]) => digest)]);
+      const sudah = rows[0]?.before ?? 0;
+      const { baru } = await upsertStudents(client, entries);
+      await client.query("COMMIT");
+      return kembali({ hasil: "ok", siswa: entries.length, baru, terisi: entries.length - sudah, sudah, ...parsed.report });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  } catch {
+    payload.logger.error("impor-siswa failed");
     return kembali({ hasil: "galat" });
   }
 }

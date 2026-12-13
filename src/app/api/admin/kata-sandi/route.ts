@@ -1,7 +1,7 @@
 import config from "@payload-config";
 import { getPayload } from "payload";
 
-import { STUDENT_NIS, studentConfig, studentDigest } from "@/lib/katalis-student-access";
+import { studentConfig } from "@/lib/katalis-student-access";
 import { studentPool } from "@/lib/katalis-student-store";
 
 function kembali(location: string) {
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
 
   const payload = await getPayload({ config });
   const { user } = await payload.auth({ headers: request.headers });
-  if (!user) return kembali("/admin/login?redirect=%2Fadmin%2Fkata-sandi-siswa");
+  if (!user) return kembali("/admin/login?redirect=%2Fadmin%2Fimpor-siswa");
 
   const settings = studentConfig();
   if (!settings) return new Response(null, { status: 404 });
@@ -39,29 +39,29 @@ export async function POST(request: Request) {
   } catch {
     return new Response(null, { status: 400 });
   }
-  const nis = form?.get("nis");
-  if (typeof nis !== "string" || !STUDENT_NIS.test(nis)) {
-    return kembali("/admin/kata-sandi-siswa?hasil=tidak-ada");
+  const id = form?.get("siswa");
+  if (typeof id !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+    return kembali("/admin/impor-siswa?sandi=tidak-ada");
   }
   if (form?.get("konfirmasi") !== "ya") {
-    return kembali(`/admin/kata-sandi-siswa?nis=${encodeURIComponent(nis)}&hasil=galat`);
+    return kembali("/admin/impor-siswa?sandi=galat");
   }
 
   try {
     const { rows } = await studentPool(settings).query<{ changed: number }>(
       `WITH target AS (
          UPDATE katalis_private.student SET password_hash = NULL
-         WHERE nis_digest = $1 AND enabled RETURNING id
+         WHERE id = $1 AND enabled AND NULLIF(password_hash, '') IS NOT NULL RETURNING id
        ), removed AS (
          DELETE FROM katalis_private.session WHERE student_id IN (SELECT id FROM target)
        )
        SELECT count(*)::int AS changed FROM target`,
-      [studentDigest(settings.key, "nis", nis)],
+      [id],
     );
     const changed = rows[0]?.changed ?? 0;
-    return kembali(`/admin/kata-sandi-siswa?nis=${encodeURIComponent(nis)}&hasil=${changed ? "reset" : "tidak-ada"}`);
-  } catch (error) {
-    payload.logger.error({ err: error, msg: "kata-sandi reset failed" });
-    return kembali(`/admin/kata-sandi-siswa?nis=${encodeURIComponent(nis)}&hasil=galat`);
+    return kembali(`/admin/impor-siswa?sandi=${changed ? "reset" : "tidak-ada"}`);
+  } catch {
+    payload.logger.error("kata-sandi reset failed");
+    return kembali("/admin/impor-siswa?sandi=galat");
   }
 }

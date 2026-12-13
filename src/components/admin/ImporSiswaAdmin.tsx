@@ -4,7 +4,11 @@ import { redirect } from "next/navigation";
 import type { AdminViewServerProps } from "payload";
 
 import BerkasSiswaField from "@/components/admin/BerkasSiswaField";
+import DaftarSiswa from "@/components/admin/DaftarSiswa";
+import { decryptNis } from "@/lib/katalis-directory";
+import type { DirectoryStudent } from "@/lib/katalis-directory-page";
 import { studentConfig } from "@/lib/katalis-student-access";
+import { studentPool } from "@/lib/katalis-student-store";
 
 type Laporan = Record<string, number | string>;
 
@@ -57,6 +61,22 @@ export default async function ImporSiswaAdmin({ initPageResult, params, searchPa
   if (!req.user || !user) redirect("/admin/login?redirect=%2Fadmin%2Fimpor-siswa");
   const settings = studentConfig();
   const laporan = bacaLaporan(searchParams?.lapor);
+  const unggah = searchParams?.tampilan === "unggah" || laporan !== null;
+  let students: DirectoryStudent[] | null = null;
+  if (settings && !unggah) {
+    try {
+      const { rows } = await studentPool(settings).query<{
+        id: string; digest: string; encrypted: string | null; name: string | null; canReset: boolean;
+      }>(`SELECT id, nis_digest AS digest, nis_encrypted AS encrypted, official_name AS name,
+                 enabled AND NULLIF(password_hash, '') IS NOT NULL AS "canReset"
+          FROM katalis_private.student`);
+      students = rows.map(({ id, digest, encrypted, name, canReset }) => ({
+        id, name, canReset, nis: decryptNis(settings.key, digest, encrypted),
+      }));
+    } catch {
+      req.payload.logger.error("daftar siswa lookup failed");
+    }
+  }
   const hasil = typeof laporan?.hasil === "string" ? laporan.hasil : "";
   const jumlah = (key: string) => {
     const value = laporan?.[key];
@@ -74,8 +94,21 @@ export default async function ImporSiswaAdmin({ initPageResult, params, searchPa
       permissions={permissions} req={req} searchParams={searchParams} user={user} visibleEntities={visibleEntities}>
       <SetStepNav nav={[{ label: "Data siswa" }]} />
       <div className="persama-admin-storage">
+        {!unggah ? (
+          <>
+            {searchParams?.sandi === "reset" && <p role="status">Kata sandi dikembalikan ke NIS. Semua sesi siswa sudah ditutup.</p>}
+            {searchParams?.sandi === "tidak-ada" && <p role="status">Akun tidak ditemukan, nonaktif, atau sudah memakai NIS.</p>}
+            {searchParams?.sandi === "galat" && <p role="alert">Kata sandi belum bisa direset. Coba lagi.</p>}
+            {students ? <DaftarSiswa students={students} /> : (
+              <Galat judul="Daftar siswa belum bisa dibuka."
+                isi={settings ? "Coba lagi nanti atau hubungi pengelola situs." : "Layanan data siswa belum aktif."} />
+            )}
+          </>
+        ) : (
         <div className="persama-impor">
           <header className="persama-impor-kepala">
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Request a fresh roster after import. */}
+            <a className="persama-impor-kembali" href="/admin/impor-siswa">← Kembali ke daftar siswa</a>
             <h1 id="judul-impor">Unggah daftar siswa</h1>
             <p>
               Unggah berkas absensi umum yang memuat NIS dan nama seluruh siswa dari semua kelas.
@@ -145,6 +178,7 @@ export default async function ImporSiswaAdmin({ initPageResult, params, searchPa
             </p>
           )}
         </div>
+        )}
       </div>
     </DefaultTemplate>
   );

@@ -1,0 +1,71 @@
+"use client";
+
+import { useState } from "react";
+import { directoryPage, type DirectoryStudent } from "@/lib/katalis-directory-page";
+
+export default function DaftarSiswa({ students }: { students: DirectoryStudent[] }) {
+  const [cari, setCari] = useState("");
+  const [halaman, setHalaman] = useState(1);
+  const { students: baris, total, page, pages, start } = directoryPage(students, cari, halaman);
+  const belumImpor = students.filter(student => student.nis === null).length;
+
+  return (
+    <section className="persama-daftar-siswa" aria-labelledby="judul-data-siswa">
+      <header className="persama-daftar-siswa-kepala">
+        <h1 id="judul-data-siswa">Data siswa</h1>
+        <p>{students.length.toLocaleString("id-ID")} akun siswa KATALIS</p>
+      </header>
+      <div className="persama-daftar-siswa-bilah">
+        <input type="search" aria-label="Cari NIS atau nama" placeholder="Cari NIS atau nama" maxLength={120}
+          value={cari} onChange={event => { setCari(event.target.value); setHalaman(1); }} />
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Keep roster navigation out of the client router cache. */}
+        <a className="persama-impor-kirim" href="/admin/impor-siswa?tampilan=unggah">Unggah daftar siswa</a>
+      </div>
+      {belumImpor > 0 && (
+        <p className="persama-daftar-siswa-catatan">
+          {belumImpor.toLocaleString("id-ID")} akun belum punya NIS yang bisa ditampilkan. Unggah ulang daftar resmi untuk melengkapinya.
+        </p>
+      )}
+      <div className="persama-daftar-siswa-tabel">
+        <table role="table" aria-label="Daftar siswa, urut dari NIS terkecil">
+          <thead><tr><th scope="col" aria-sort="ascending">NIS</th><th scope="col">Nama</th><th scope="col">Aksi</th></tr></thead>
+          <tbody role="rowgroup">
+            {baris.map(siswa => (
+              <tr role="row" key={siswa.id}>
+                <td role="cell" className="persama-daftar-siswa-nis"><span className="persama-daftar-siswa-label">NIS </span>{siswa.nis ?? "Belum diimpor"}</td>
+                <th scope="row" role="rowheader">{siswa.name ?? "Nama belum tercatat"}</th>
+                <td role="cell">
+                  {siswa.canReset ? (
+                    <details className="persama-daftar-siswa-reset">
+                      <summary>Reset kata sandi</summary>
+                      <form method="post" action="/api/admin/kata-sandi">
+                        <input type="hidden" name="siswa" value={siswa.id} />
+                        <p>Kata sandi kembali ke NIS dan semua sesi siswa ditutup.</p>
+                        <label className="persama-impor-konfirmasi">
+                          <input type="checkbox" name="konfirmasi" value="ya" required />
+                          <span>Saya sudah memastikan identitas siswa.</span>
+                        </label>
+                        <button className="persama-admin-storage-link" type="submit">Kembalikan sandi ke NIS</button>
+                      </form>
+                    </details>
+                  ) : <span aria-label="Reset tidak tersedia">—</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {total === 0 && <p className="persama-daftar-siswa-catatan">{cari.trim() ? "Tidak ada siswa yang cocok." : "Belum ada akun siswa."}</p>}
+      </div>
+      <footer className="persama-daftar-siswa-kaki">
+        <span role="status">{total > 0 ? `${start + 1}–${start + baris.length} dari ${total.toLocaleString("id-ID")} siswa` : "0 siswa"}</span>
+        {pages > 1 && (
+          <nav aria-label="Halaman daftar siswa">
+            <button type="button" disabled={page <= 1} onClick={() => setHalaman(page - 1)} aria-label="Halaman sebelumnya">‹</button>
+            <span>{page} / {pages}</span>
+            <button type="button" disabled={page >= pages} onClick={() => setHalaman(page + 1)} aria-label="Halaman berikutnya">›</button>
+          </nav>
+        )}
+      </footer>
+    </section>
+  );
+}

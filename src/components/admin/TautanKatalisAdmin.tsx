@@ -1,5 +1,4 @@
 import type { TypedUser } from "payload";
-import Link from "next/link";
 
 import { TautanPendaftaranKatalis } from "@/components/admin/PendaftaranKatalisAdmin";
 import { studentConfig } from "@/lib/katalis-student-access";
@@ -12,7 +11,8 @@ import { studentConfig } from "@/lib/katalis-student-access";
 export default async function TautanKatalisAdmin({ user }: { user?: TypedUser | null }) {
   const pengajuan = await TautanPendaftaranKatalis({ user });
   const dataSiswa = user && studentConfig() ? (
-    <Link className="nav__link" href="/admin/impor-siswa"><span className="nav__link-label">Data siswa</span></Link>
+    // eslint-disable-next-line @next/next/no-html-link-for-pages -- Do not prefetch the private roster.
+    <a className="nav__link" href="/admin/impor-siswa"><span className="nav__link-label">Data siswa</span></a>
   ) : null;
   if (!pengajuan && !dataSiswa) return null;
   return (

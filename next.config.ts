@@ -14,11 +14,14 @@ const lanOrigins = Object.values(os.networkInterfaces()).flatMap(items => items 
 const nextConfig: NextConfig = {
   allowedDevOrigins: lanOrigins,
   async headers() {
-    return [{ source: '/admin/pendaftaran-katalis', headers: [
+    return ['/admin/pendaftaran-katalis', '/admin/impor-siswa'].map(source => ({ source, headers: [
       { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
       { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
       { key: 'Referrer-Policy', value: 'same-origin' },
-    ] }];
+    ] }));
+  },
+  async redirects() {
+    return [{ source: '/admin/kata-sandi-siswa', destination: '/admin/impor-siswa', permanent: false }];
   },
   experimental: {
     globalNotFound: true,

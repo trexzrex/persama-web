@@ -289,23 +289,18 @@ html[data-theme='light'] { --theme-bg: #fafbfb; --theme-elevation-500: #526760; 
 }
 
 ﻿/* Data siswa */
-.persama-impor-layout {
-  container: impor-siswa / inline-size;
-  padding-inline: clamp(1rem, 3vw, 2rem);
-}
 .persama-impor {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
-  max-inline-size: 36rem;
+  max-inline-size: 38rem;
   margin-inline: auto;
-  padding: 1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
   border: 1px solid var(--theme-elevation-150);
   border-radius: 12px;
   background: var(--theme-elevation-0);
   color: var(--theme-text);
 }
-.persama-impor-kepala h1 { margin: 0 0 0.5rem; font: 600 1.375rem/1.35 var(--font-serif); }
+.persama-impor-kepala h1 { margin: 0 0 0.25rem; font: 600 1.375rem/1.35 var(--font-serif); }
 .persama-impor-kepala p { margin: 0; color: var(--theme-elevation-500); line-height: 1.6; }
 .persama-impor-form { display: grid; gap: 1rem; }
 .persama-impor-drop {
@@ -314,26 +309,24 @@ html[data-theme='light'] { --theme-bg: #fafbfb; --theme-elevation-500: #526760; 
   justify-items: center;
   align-content: center;
   gap: 0.5rem;
-  min-block-size: 7rem;
+  min-block-size: 8.5rem;
   padding: 1rem;
   border: 1px dashed var(--theme-elevation-500);
   border-radius: 8px;
-  background: var(--theme-elevation-50);
   color: var(--theme-elevation-500);
   text-align: center;
 }
-@media (hover: hover) {
-  .persama-impor-drop:hover { background: var(--theme-elevation-100); border-color: var(--theme-text); }
-}
-.persama-impor-drop[data-dragging] { background: var(--theme-elevation-100); border-color: var(--theme-text); }
+.persama-impor-drop:hover,
+.persama-impor-drop[data-dragging] { background: var(--theme-elevation-50); border-color: var(--theme-elevation-600); }
 .persama-impor-drop:focus-within { outline: 2px solid var(--theme-text); outline-offset: 2px; }
 .persama-impor-drop-input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .persama-impor-drop-teks { display: grid; gap: 0.25rem; max-inline-size: 100%; overflow-wrap: anywhere; }
 .persama-impor-drop-teks strong, .persama-impor-drop-teks b { color: var(--theme-text); font-weight: 600; }
 .persama-impor-drop-teks b { white-space: nowrap; text-decoration: underline; text-underline-offset: 0.18em; }
-.persama-impor-petunjuk-tarik { display: none; font-size: 0.875rem; }
 .persama-impor-format {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 0.25rem 0.75rem;
   margin: 0.5rem 0 0;
   color: var(--theme-elevation-500);
@@ -344,7 +337,6 @@ html[data-theme='light'] { --theme-bg: #fafbfb; --theme-elevation-500: #526760; 
 .persama-impor-konfirmasi input { flex: none; margin: 0; inline-size: 1rem; block-size: 1rem; accent-color: var(--persama-prestige); }
 .persama-impor-aksi { display: flex; justify-content: flex-end; border-block-start: 1px solid var(--theme-elevation-150); padding-block-start: 0.75rem; }
 .persama-impor-kirim {
-  inline-size: 100%;
   min-block-size: 3rem;
   padding-inline: 1rem;
   border: 1px solid transparent;
@@ -358,25 +350,13 @@ html[data-theme='light'] { --theme-bg: #fafbfb; --theme-elevation-500: #526760; 
 .persama-impor-kirim:hover { background: #1c5a58; }
 .persama-impor-hasil, .persama-impor-galau { margin: 0; padding: 0.75rem; border: 1px solid var(--theme-elevation-150); border-radius: 8px; background: var(--theme-elevation-50); }
 .persama-impor-hasil h2 { margin: 0; font: 600 1rem/1.4 var(--font-serif); }
-.persama-impor-angka { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 0.75rem 0 0; }
+.persama-impor-angka { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 0.75rem; margin: 0.75rem 0 0; }
 .persama-impor-angka dt, .persama-impor-rincian { font-size: 0.8125rem; line-height: 1.5; color: var(--theme-elevation-500); }
 .persama-impor-angka dd { margin: 0.125rem 0 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .persama-impor-rincian { margin: 0.75rem 0 0; }
 .persama-impor-galau strong { display: block; }
 .persama-impor-galau p { margin: 0.25rem 0 0; }
 .persama-impor-pemeriksaan { margin: 0.5rem 0; padding-inline-start: 1.25rem; }
-
-@media (any-pointer: fine) {
-  .persama-impor-petunjuk-tarik { display: block; }
-}
-
-@container impor-siswa (min-width: 32rem) {
-  .persama-impor { padding: 1.5rem; }
-  .persama-impor-drop { min-block-size: 9rem; }
-  .persama-impor-format { grid-template-columns: 1fr auto; }
-  .persama-impor-kirim { inline-size: auto; min-inline-size: 7rem; }
-  .persama-impor-angka { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 
 /* Baris aksi pilihan daftar admin: bungkus tombol agar semua terlihat di layar sempit. */
 .collection-list__list-selection { padding-inline: var(--gutter-h, 16px); padding-block: 12px calc(12px + env(safe-area-inset-bottom)); }

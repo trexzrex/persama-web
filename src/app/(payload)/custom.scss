@@ -346,11 +346,7 @@ html[data-theme='light'] { --theme-bg: #fafbfb; --theme-elevation-500: #526760; 
 .persama-daftar-siswa-reset[open] summary { background: var(--theme-elevation-100); }
 .persama-daftar-siswa-reset summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .persama-daftar-siswa-sandi {
-  position: absolute;
-  z-index: 2;
-  inset-block-start: 100%;
-  inset-inline-end: 0;
-  inline-size: min(18rem, 80cqi);
+  inline-size: min(18rem, 45cqi);
   padding: 0.75rem;
   border: 1px solid var(--theme-elevation-150);
   border-radius: 8px;
@@ -384,6 +380,8 @@ html[data-theme='light'] { --theme-bg: #fafbfb; --theme-elevation-500: #526760; 
   .persama-daftar-siswa-tabel :is(th, td) { padding: 0.125rem 0; border: 0; }
   .persama-daftar-siswa-tabel th[scope="row"] { grid-row: 1; }
   .persama-daftar-siswa-tabel .persama-daftar-siswa-aksi { grid-area: 1 / 2 / span 2; inline-size: auto; }
+  .persama-daftar-siswa-tabel .persama-daftar-siswa-aksi:has(details[open]) { grid-area: 3 / 1 / auto / -1; }
+  .persama-daftar-siswa-sandi { inline-size: min(18rem, 100%); }
   .persama-daftar-siswa-label { display: inline; }
 }
 

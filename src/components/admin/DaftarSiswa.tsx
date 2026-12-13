@@ -23,7 +23,7 @@ export default function DaftarSiswa({ students }: { students: DirectoryStudent[]
       </div>
       {belumImpor > 0 && (
         <p className="persama-daftar-siswa-catatan">
-          {belumImpor.toLocaleString("id-ID")} akun belum punya NIS yang bisa ditampilkan. Unggah ulang daftar resmi untuk melengkapinya.
+          NIS belum tersimpan untuk {belumImpor.toLocaleString("id-ID")} akun. Unggah ulang berkas absensi resmi untuk melengkapinya.
         </p>
       )}
       <div className="persama-daftar-siswa-tabel">
@@ -32,23 +32,30 @@ export default function DaftarSiswa({ students }: { students: DirectoryStudent[]
           <tbody role="rowgroup">
             {baris.map(siswa => (
               <tr role="row" key={siswa.id}>
-                <td role="cell" className="persama-daftar-siswa-nis"><span className="persama-daftar-siswa-label">NIS </span>{siswa.nis ?? "Belum diimpor"}</td>
+                <td role="cell" className="persama-daftar-siswa-nis"><span className="persama-daftar-siswa-label">NIS: </span>{siswa.nis ?? "Belum tersimpan"}</td>
                 <th scope="row" role="rowheader">{siswa.name ?? "Nama belum tercatat"}</th>
-                <td role="cell">
-                  {siswa.canReset ? (
-                    <details className="persama-daftar-siswa-reset">
-                      <summary>Reset kata sandi</summary>
-                      <form method="post" action="/api/admin/kata-sandi">
-                        <input type="hidden" name="siswa" value={siswa.id} />
-                        <p>Kata sandi kembali ke NIS dan semua sesi siswa ditutup.</p>
-                        <label className="persama-impor-konfirmasi">
-                          <input type="checkbox" name="konfirmasi" value="ya" required />
-                          <span>Saya sudah memastikan identitas siswa.</span>
-                        </label>
-                        <button className="persama-admin-storage-link" type="submit">Kembalikan sandi ke NIS</button>
-                      </form>
-                    </details>
-                  ) : <span aria-label="Reset tidak tersedia">—</span>}
+                <td role="cell" className="persama-daftar-siswa-aksi">
+                  <details className="persama-daftar-siswa-reset" name="aksi-siswa" onKeyDown={event => {
+                    if (event.key === "Escape" && event.currentTarget.open) {
+                      event.currentTarget.open = false;
+                      event.currentTarget.querySelector("summary")?.focus();
+                    }
+                  }}>
+                    <summary aria-label={`Aksi untuk ${siswa.name ?? (siswa.nis ? `NIS ${siswa.nis}` : "siswa ini")}`}><span aria-hidden="true">⋯</span></summary>
+                    <div className="persama-daftar-siswa-sandi">
+                      {siswa.canReset ? (
+                        <form method="post" action="/api/admin/kata-sandi">
+                          <input type="hidden" name="siswa" value={siswa.id} />
+                          <p>Kata sandi kembali ke NIS dan semua sesi siswa ditutup.</p>
+                          <label className="persama-impor-konfirmasi">
+                            <input type="checkbox" name="konfirmasi" value="ya" required />
+                            <span>Saya sudah memastikan identitas siswa.</span>
+                          </label>
+                          <button className="persama-admin-storage-link" type="submit">Kembalikan sandi ke NIS</button>
+                        </form>
+                      ) : <p>{siswa.enabled ? "Sandi masih memakai NIS. Tidak perlu reset." : "Akun nonaktif. Sandi tidak bisa direset."}</p>}
+                    </div>
+                  </details>
                 </td>
               </tr>
             ))}

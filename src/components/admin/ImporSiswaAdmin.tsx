@@ -66,12 +66,12 @@ export default async function ImporSiswaAdmin({ initPageResult, params, searchPa
   if (settings && !unggah) {
     try {
       const { rows } = await studentPool(settings).query<{
-        id: string; digest: string; encrypted: string | null; name: string | null; canReset: boolean;
-      }>(`SELECT id, nis_digest AS digest, nis_encrypted AS encrypted, official_name AS name,
+        id: string; digest: string; encrypted: string | null; name: string | null; enabled: boolean; canReset: boolean;
+      }>(`SELECT id, nis_digest AS digest, nis_encrypted AS encrypted, official_name AS name, enabled,
                  enabled AND NULLIF(password_hash, '') IS NOT NULL AS "canReset"
           FROM katalis_private.student`);
-      students = rows.map(({ id, digest, encrypted, name, canReset }) => ({
-        id, name, canReset, nis: decryptNis(settings.key, digest, encrypted),
+      students = rows.map(({ id, digest, encrypted, name, enabled, canReset }) => ({
+        id, name, enabled, canReset, nis: decryptNis(settings.key, digest, encrypted),
       }));
     } catch {
       req.payload.logger.error("daftar siswa lookup failed");

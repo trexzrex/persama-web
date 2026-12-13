@@ -1,4 +1,4 @@
-export type DirectoryStudent = { id: string; nis: string | null; name: string | null; canReset: boolean };
+export type DirectoryStudent = { id: string; nis: string | null; name: string | null; enabled: boolean; canReset: boolean };
 
 export function directoryPage(students: readonly DirectoryStudent[], search: string, requestedPage: number) {
   const query = search.trim().toLocaleLowerCase('id');

@@ -2,6 +2,7 @@ import { default as default_d7700e2a5ab443bb55dbf4bc80f9573b } from '@/component
 import { default as default_hapusLatar0a1b2c3d4e5f6071 } from '@/components/admin/HapusLatar'
 import { default as default_f6a78a00824076b43fc31621711ccfba } from '@/components/admin/DivisiBertingkat'
 import { default as default_7b24c6eb6b3b9fd52129d0ff3946098d } from '@/components/admin/TanggalEvent'
+import { default as TanggalLomba } from '@/components/admin/TanggalLomba'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -51,6 +52,7 @@ export const importMap = {
   "@/components/admin/SelPeriode#default": default_d7700e2a5ab443bb55dbf4bc80f9573b,
   "@/components/admin/DivisiBertingkat#default": default_f6a78a00824076b43fc31621711ccfba,
   "@/components/admin/TanggalEvent#default": default_7b24c6eb6b3b9fd52129d0ff3946098d,
+  "@/components/admin/TanggalLomba#default": TanggalLomba,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,

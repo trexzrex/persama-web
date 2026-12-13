@@ -7,11 +7,12 @@ import { registrationConfig } from "../lib/katalis-registration-access";
 import { registrationReviewerId, registrationSettingError, validRegistrationDeadline } from "../lib/katalis-registration-policy";
 
 const registrationEnabled = Boolean(registrationConfig());
+const picker = { Field: "@/components/admin/TanggalLomba#default" };
 const registrationFields: Field[] = [
   {
     name: 'applicationDeadline', label: 'Tenggat pengajuan lewat sekolah (WITA)', type: 'text', maxLength: 16,
-    admin: { description: 'Kosongkan untuk menutup pengajuan. Format YYYY-MM-DDTHH:mm, misalnya 2027-02-10T15:30. Pengajuan ditutup tepat pada jam tersebut.' },
-    validate: (value: unknown) => value == null || value === '' || validRegistrationDeadline(value) || 'Gunakan YYYY-MM-DDTHH:mm dalam WITA.',
+    admin: { components: picker, description: 'Pilih tanggal dan jam WITA. Kosongkan untuk menutup pengajuan.' },
+    validate: (value: unknown) => value == null || value === '' || validRegistrationDeadline(value) || 'Pilih tanggal dan jam WITA yang valid.',
   },
   {
     name: 'applicationReviewer', label: 'Admin peninjau pengajuan', type: 'relationship', relationTo: 'users', index: true,
@@ -99,8 +100,8 @@ export const KatalisLomba: CollectionConfig = {
     },
     {
       name: "registrationDeadline", label: "Tenggat pendaftaran", type: "text", required: true,
-      admin: { description: "Tanggal WITA, format YYYY-MM-DD. Contoh: 2026-11-20." },
-      validate: (value: unknown) => isCalendarDate(value) || "Masukkan tanggal yang valid dengan format YYYY-MM-DD.",
+      admin: { components: picker, description: "Pilih tanggal tenggat penyelenggara (WITA)." },
+      validate: (value: unknown) => isCalendarDate(value) || "Pilih tanggal tenggat yang valid.",
     },
     ...(registrationEnabled ? registrationFields : []),
     {
@@ -117,8 +118,8 @@ export const KatalisLomba: CollectionConfig = {
         { name: "name", label: "Nama tahap", type: "text", required: true, maxLength: 100 },
         {
           name: "date", label: "Tanggal tahap", type: "text",
-          admin: { description: "Format YYYY-MM-DD. Kosongkan jika belum diumumkan." },
-          validate: (value: unknown) => value == null || value === "" || isCalendarDate(value) || "Masukkan tanggal yang valid dengan format YYYY-MM-DD.",
+          admin: { components: picker, description: "Kosongkan jika tanggal belum diumumkan." },
+          validate: (value: unknown) => value == null || value === "" || isCalendarDate(value) || "Pilih tanggal tahap yang valid.",
         },
       ],
     },

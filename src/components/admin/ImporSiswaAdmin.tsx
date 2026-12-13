@@ -73,7 +73,7 @@ export default async function ImporSiswaAdmin({ initPageResult, params, searchPa
     <DefaultTemplate i18n={req.i18n} locale={locale} params={params} payload={req.payload}
       permissions={permissions} req={req} searchParams={searchParams} user={user} visibleEntities={visibleEntities}>
       <SetStepNav nav={[{ label: "Data siswa" }]} />
-      <div className="persama-admin-storage">
+      <div className="persama-admin-storage persama-impor-layout">
         <div className="persama-impor">
           <header className="persama-impor-kepala">
             <h1 id="judul-impor">Unggah daftar siswa</h1>

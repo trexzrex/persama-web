@@ -40,7 +40,7 @@ export default function BerkasSiswaField() {
         </svg>
         <span aria-hidden="true" className="persama-impor-drop-teks">
           {berkas ? <><strong>{berkas.nama}</strong><span>{berkas.ukuran} · <b>Ganti berkas</b></span></>
-            : <span>Tarik berkas ke sini atau <b>pilih berkas</b></span>}
+            : <><b>Pilih berkas</b><span className="persama-impor-petunjuk-tarik">atau tarik berkas ke sini</span></>}
         </span>
       </label>
       <p id="format-berkas-siswa" className="persama-impor-format">

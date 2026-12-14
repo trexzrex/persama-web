@@ -4,6 +4,7 @@ import type { DatabaseAdapter } from 'payload';
 import { Pool as PgPool } from 'pg';
 
 import { type StudentConfig, STUDENT_NIS, STUDENT_PROOF, studentDigest } from './katalis-student-access';
+import { decryptPhone, encryptPhone, isPhone } from './katalis-directory';
 import { hashPassword, isNewPassword, PASSWORD_MAX, usesPassword, verifyPassword } from './katalis-password';
 
 type Pool = DatabaseAdapter['pool'];
@@ -110,11 +111,57 @@ async function changePassword(pool: Pool, config: StudentConfig, body: Record<st
   return OK;
 }
 
+// The phone number is optional and only readable through the owner's session.
+// It is encrypted at rest with the account's NIS digest as additional data.
+async function savePhone(pool: Pool, config: StudentConfig, digest: string, value: unknown) {
+  if (!isPhone(value)) return INVALID_FIELDS;
+  if (!await underLimit(pool, studentDigest(config.key, 'phone', digest), 10)) return { status: 'limited' };
+  const { rows } = await pool.query<{ id: string; nisDigest: string }>(
+    `SELECT student.id, student.nis_digest AS "nisDigest"
+     FROM katalis_private.session AS session
+     JOIN katalis_private.student AS student ON student.id = session.student_id
+     WHERE session.digest = $1 AND session.expires_at > now() AND student.enabled`, [digest]);
+  const account = rows[0];
+  if (!account) return INVALID;
+  await pool.query('UPDATE katalis_private.student SET phone_encrypted = $2 WHERE id = $1',
+    [account.id, encryptPhone(config.key, account.nisDigest, value)]);
+  return OK;
+}
+
+const ASPIRATION_MAX = 2000;
+
+// Students can send one message to the school; a named message stores the
+// roster name, an anonymous one stores none at all.
+export async function aspirationOperation(pool: Pool, config: StudentConfig, body: Record<string, unknown>) {
+  if (typeof body.session !== 'string' || !STUDENT_PROOF.test(body.session)) return INVALID;
+  const identity = body.identity;
+  if (identity !== 'anonymous' && identity !== 'named') return INVALID_FIELDS;
+  if (typeof body.message !== 'string') return INVALID_FIELDS;
+  const message = body.message.trim();
+  if (!message || message.length > ASPIRATION_MAX) return INVALID_FIELDS;
+  const digest = studentDigest(config.key, SESSION_PURPOSE, body.session);
+  if (!await underLimit(pool, studentDigest(config.key, 'aspirasi', digest), 10)) return { status: 'limited' };
+  const { rows } = await pool.query<{ id: string; officialName: string | null }>(
+    `SELECT student.id, student.official_name AS "officialName"
+     FROM katalis_private.session AS session
+     JOIN katalis_private.student AS student ON student.id = session.student_id
+     WHERE session.digest = $1 AND session.expires_at > now() AND student.enabled`, [digest]);
+  const account = rows[0];
+  if (!account) return INVALID;
+  const name = identity === 'named' ? accountName(account.officialName) : null;
+  if (identity === 'named' && !name) return { status: 'name-missing' };
+  await pool.query(
+    `INSERT INTO katalis_private.aspiration (student_id, identity, official_name, message)
+     VALUES ($1, $2, $3, $4)`, [account.id, identity, name, message]);
+  return { status: 'received' };
+}
+
 export async function studentOperation(pool: Pool, config: StudentConfig, body: Record<string, unknown>) {
   if (body.action === 'login') return login(pool, config, body);
   if (typeof body.session !== 'string' || !STUDENT_PROOF.test(body.session)) return INVALID;
   const digest = studentDigest(config.key, SESSION_PURPOSE, body.session);
   if (body.action === 'password') return changePassword(pool, config, body);
+  if (body.action === 'phone') return savePhone(pool, config, digest, body.value);
   if (body.action === 'logout') {
     await pool.query('DELETE FROM katalis_private.session WHERE digest = $1', [digest]);
     return OK;
@@ -127,11 +174,14 @@ export async function studentOperation(pool: Pool, config: StudentConfig, body: 
   // The name is display-only. A failed lookup keeps the session valid and
   // simply omits the name instead of turning a good login into an error.
   try {
-    const { rows } = await pool.query<{ officialName: string | null }>(
-      `SELECT official_name AS "officialName" FROM katalis_private.student
+    const { rows } = await pool.query<{ officialName: string | null; nisDigest: string; phoneEncrypted: string | null }>(
+      `SELECT official_name AS "officialName", nis_digest AS "nisDigest", phone_encrypted AS "phoneEncrypted"
+       FROM katalis_private.student
        WHERE id = (SELECT student_id FROM katalis_private.session WHERE digest = $1)`, [digest]);
-    const name = accountName(rows[0]?.officialName);
-    return name ? { status: 'ok', officialName: name } : OK;
+    const row = rows[0];
+    const name = accountName(row?.officialName);
+    const phone = row ? decryptPhone(config.key, row.nisDigest, row.phoneEncrypted) : null;
+    return { status: 'ok', ...(name && { officialName: name }), ...(phone && { phone }) };
   } catch {
     return OK;
   }

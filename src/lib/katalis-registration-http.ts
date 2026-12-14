@@ -43,8 +43,8 @@ export async function registrationResponse(
   if (!settings || !registrationRequestAllowed(request) || !authorizedStudentService(request.headers.get('authorization'), settings)) {
     return reply({ status: 'unavailable' }, 404);
   }
-  const intake = registrationIntakeEnabled(env);
-  const decisions = registrationDecisionsEnabled(env);
+  const intake = registrationIntakeEnabled();
+  const decisions = registrationDecisionsEnabled();
   if (!intake && !decisions) return reply({ status: 'closed' });
   const envelope = registrationEnvelope(await readJson(request));
   if (!intake && (typeof envelope === 'string' || envelope.action === 'submit')) return reply({ status: 'closed' });

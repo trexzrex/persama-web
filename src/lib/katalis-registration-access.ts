@@ -9,13 +9,14 @@ export function registrationConfig(env = process.env) {
   return settings?.origin === productionOrigin ? settings : null;
 }
 
-// Leave off until the school has a verified student identity flow for applications.
-export function registrationIntakeEnabled(env = process.env) {
-  return env.KATALIS_REGISTRATION_INTAKE === '1';
+// Registration is part of the live service whenever a production student
+// configuration exists. There is no separate kill switch any more.
+export function registrationIntakeEnabled() {
+  return true;
 }
 
-export function registrationDecisionsEnabled(env = process.env) {
-  return env.KATALIS_REGISTRATION_DECISIONS === '1';
+export function registrationDecisionsEnabled() {
+  return true;
 }
 
 export function registrationRequestAllowed(request: Request) {

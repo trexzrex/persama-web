@@ -3,7 +3,7 @@ import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 
 registerHooks({ resolve(specifier, context, next) {
-  if (specifier === './katalis-student-access' || specifier === './katalis-local' || specifier === './katalis-password') {
+  if (['./katalis-student-access', './katalis-local', './katalis-password', './katalis-directory'].includes(specifier)) {
     return next(`${specifier}.ts`, context);
   }
   return next(specifier, context);

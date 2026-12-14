@@ -10,7 +10,7 @@ registerHooks({ resolve(specifier, context, next) {
 } });
 
 const env = {
-  NODE_ENV: 'production', VERCEL_ENV: 'production', KATALIS_STUDENT_LIVE: '1', KATALIS_REGISTRATION_INTAKE: '1',
+  NODE_ENV: 'production', VERCEL_ENV: 'production', KATALIS_STUDENT_LIVE: '1',
   KATALIS_STUDENT_TOKEN: 'a'.repeat(64), KATALIS_STUDENT_KEY: 'b'.repeat(64),
   KATALIS_STUDENT_DATABASE_URI: 'postgresql://fixture@db.example.supabase.co:5432/postgres',
   KATALIS_STUDENT_DB_CA: 'not a real certificate',
@@ -41,7 +41,7 @@ test('registration wraps the production-only student config and rejects preview 
   assert.equal(registrationRequestAllowed(new Request(url.replace('persama.my.id', 'localhost:3117'))), false);
 });
 
-test('service denies wrong host or credential and keeps writes off when intake is closed', async () => {
+test('service denies wrong host or credential and rejects a malformed body', async () => {
   const { registrationResponse } = await import('../src/lib/katalis-registration-http.ts');
   const call = (href, token, mode) => registrationResponse(new Request(href, {
     method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: 'not JSON',
@@ -53,25 +53,26 @@ test('service denies wrong host or credential and keeps writes off when intake i
     assert.equal(response.status, 404);
     assert.equal(response.headers.get('Cache-Control'), 'no-store');
   }
-  const closed = await call(url, env.KATALIS_STUDENT_TOKEN, { ...env, KATALIS_REGISTRATION_INTAKE: undefined });
-  assert.equal(closed.status, 200);
-  assert.equal(closed.headers.get('Cache-Control'), 'no-store');
-  assert.deepEqual(await closed.json(), { status: 'closed' });
+  const malformed = await call(url, env.KATALIS_STUDENT_TOKEN, env);
+  assert.equal(malformed.status, 200);
+  assert.equal(malformed.headers.get('Cache-Control'), 'no-store');
+  assert.deepEqual(await malformed.json(), { status: 'invalid-fields' });
 });
 
-test('closed intake permits decisions to be read only when explicitly enabled', async () => {
+test('registration always runs once the production student config exists', async () => {
   const { registrationResponse } = await import('../src/lib/katalis-registration-http.ts');
-  const base = { ...env, KATALIS_REGISTRATION_INTAKE: undefined };
-  const call = async (input, settings, operation) => (await registrationResponse(new Request(url, {
+  const call = async (input, operation) => (await registrationResponse(new Request(url, {
     method: 'POST', headers: { Authorization: `Bearer ${env.KATALIS_STUDENT_TOKEN}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...input, session }),
-  }), settings, operation)).json();
-  const denied = async () => assert.fail('storage must not run');
-  assert.deepEqual(await call({ action: 'list' }, base, denied), { status: 'closed' });
-  const enabled = { ...base, KATALIS_REGISTRATION_DECISIONS: '1' };
-  assert.deepEqual(await call({ action: 'submit', slug: 'lomba-contoh' }, enabled, denied), { status: 'closed' });
-  assert.deepEqual(await call({ action: 'list' }, enabled, async (_config, envelope, intake, decisions) => {
-    assert.equal(intake, false);
+  }), env, operation)).json();
+  assert.deepEqual(await call({ action: 'submit', slug: 'lomba-contoh' }, async (_config, envelope, intake, decisions) => {
+    assert.equal(intake, true);
+    assert.equal(decisions, true);
+    assert.equal(envelope.action, 'submit');
+    return { status: 'closed' };
+  }), { status: 'closed' });
+  assert.deepEqual(await call({ action: 'list' }, async (_config, envelope, intake, decisions) => {
+    assert.equal(intake, true);
     assert.equal(decisions, true);
     assert.deepEqual(envelope, { action: 'list', session });
     return { status: 'listed', entries: [] };

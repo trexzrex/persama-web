@@ -57,7 +57,11 @@ export default buildConfig({
       beforeLogin: ["@/components/admin/IdentitasAdmin#PengantarLogin"],
       beforeDashboard: ["@/components/admin/RingkasanAdmin"],
       beforeNavLinks: ["@/components/admin/IdentitasAdmin#TautanDashboard"],
-      afterNavLinks: ["@/components/admin/TautanKatalisAdmin#default", "@/components/admin/IdentitasAdmin#TautanSitus"],
+      afterNavLinks: [
+        "@/components/admin/TautanKatalisAdmin#default",
+        ...(katalisStudent ? ["@/components/admin/AspirasiKatalisAdmin#TautanAspirasiKatalis"] : []),
+        "@/components/admin/IdentitasAdmin#TautanSitus",
+      ],
       views: {
         dashboard: { Component: "@/components/admin/TampilanUtamaAdmin#DashboardUtama" },
         login: { Component: "@/components/admin/TampilanUtamaAdmin#LoginUtama" },
@@ -88,6 +92,13 @@ export default buildConfig({
             Component: "@/components/admin/PendaftaranKatalisAdmin#default",
             path: "/pendaftaran-katalis",
             meta: { title: "Pengajuan KATALIS", robots: "noindex, nofollow" },
+          },
+        } : {}),
+        ...(katalisStudent ? {
+          aspirasiKatalis: {
+            Component: "@/components/admin/AspirasiKatalisAdmin#default",
+            path: "/aspirasi-katalis",
+            meta: { title: "Aspirasi siswa", robots: "noindex, nofollow" },
           },
         } : {}),
       },

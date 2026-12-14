@@ -31,6 +31,7 @@ test('production registration transactions and reviewer isolation on freshly see
   await pool.query(await sql('katalis-catalog.sql'));
   await pool.query(await sql('katalis-student.sql'));
   await pool.query(await sql('katalis-registration.sql'));
+  await pool.query(await sql('katalis-registration-decision.sql'));
   await pool.query(await sql('katalis-student-name.sql'));
 
   const slug = 'lomba-uji-integrasi';
@@ -75,13 +76,9 @@ test('production registration transactions and reviewer isolation on freshly see
     return response.json();
   };
 
-  const decisionsOff = { ...env, KATALIS_REGISTRATION_DECISIONS: undefined };
-  assert.deepEqual(await call(first, {}, decisionsOff), { status: 'open', deadline: '2099-01-05T16:00', officialName: 'Nama Resmi Contoh' });
-  assert.deepEqual(await call(first, { action: 'list', slug: undefined }, decisionsOff), { status: 'closed' });
-  assert.deepEqual(await registrationReview(pool, { collection: 'users', id: 1 }, 1, false), { rows: [], nextPage: false });
-  await pool.query(await sql('katalis-registration-decision.sql'));
-
   assert.deepEqual(await call(first), { status: 'open', deadline: '2099-01-05T16:00', officialName: 'Nama Resmi Contoh' });
+  assert.deepEqual(await call(first, { action: 'list', slug: undefined }), { status: 'listed', entries: [] });
+  assert.deepEqual(await registrationReview(pool, { collection: 'users', id: 1 }, 1, false), { rows: [], nextPage: false });
   assert.deepEqual(await call(unnamed), { status: 'name-missing' });
   assert.deepEqual(await call(unnamed, { ...submission, name: 'Nama yang Dikirim' }), { status: 'name-missing' });
   assert.deepEqual(await call(first, { action: 'list', slug: undefined }), { status: 'listed', entries: [] });
@@ -164,8 +161,10 @@ test('production registration transactions and reviewer isolation on freshly see
   assert.equal(await registrationApprove(pool, reviewer, receiptId, revised.reviewRevision), 'approved');
   assert.equal(await registrationApprove(pool, reviewer, receiptId, revised.reviewRevision), 'approved');
   assert.equal((await registrationReview(pool, reviewer, 1, true)).rows[0].decision, 'approved');
-  assert.deepEqual(await call(first, { action: 'list', slug: undefined }, decisionsOff), { status: 'closed' });
-  assert.deepEqual(await call(first, { slug: 'nama-baru' }, decisionsOff), { status: 'received', receipt: one.receipt });
+  assert.deepEqual(await call(first, { action: 'list', slug: undefined }), { status: 'listed', entries: [
+    { slug: 'nama-baru', title: 'Lomba Uji Integrasi', decision: 'approved' },
+  ] });
+  assert.deepEqual(await call(first, { slug: 'nama-baru' }), { ...one, decision: 'approved' });
   assert.deepEqual(await call(first, { action: 'list', slug: undefined }, noIntake), { status: 'listed', entries: [
     { slug: 'nama-baru', title: 'Lomba Uji Integrasi', decision: 'approved' },
   ] });

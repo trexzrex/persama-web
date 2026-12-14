@@ -8,12 +8,20 @@ export default function DaftarSiswa({ students }: { students: DirectoryStudent[]
   const [halaman, setHalaman] = useState(1);
   const { students: baris, total, page, pages, start } = directoryPage(students, cari, halaman);
   const belumImpor = students.filter(student => student.nis === null).length;
+  const contacts = students.filter(student => student.enabled && student.maskedPhone).length;
 
   return (
     <section className="persama-daftar-siswa" aria-labelledby="judul-data-siswa">
       <header className="persama-daftar-siswa-kepala">
         <h1 id="judul-data-siswa">Data siswa</h1>
-        <p>{students.length.toLocaleString("id-ID")} akun siswa KATALIS</p>
+        <p>{students.length.toLocaleString("id-ID")} akun siswa KATALIS · {contacts} kontak aktif</p>
+        {contacts > 0 && <details>
+          <summary style={{ cursor: 'pointer' }}>Ekspor kontak</summary>
+          <form action="/api/admin/kontak" method="post">
+            <p>CSV memuat nama dan nomor lengkap semua siswa aktif yang mengisi nomor, termasuk di luar hasil pencarian.</p>
+            <button className="persama-admin-storage-link" type="submit">Unduh {contacts} kontak (CSV)</button>
+          </form>
+        </details>}
       </header>
       <div className="persama-daftar-siswa-bilah">
         <input type="search" aria-label="Cari NIS atau nama" placeholder="Cari NIS atau nama" maxLength={120}
@@ -33,7 +41,9 @@ export default function DaftarSiswa({ students }: { students: DirectoryStudent[]
             {baris.map(siswa => (
               <tr role="row" key={siswa.id}>
                 <td role="cell" className="persama-daftar-siswa-nis"><span className="persama-daftar-siswa-label">NIS: </span>{siswa.nis ?? "Belum tersimpan"}</td>
-                <th scope="row" role="rowheader">{siswa.name ?? "Nama belum tercatat"}</th>
+                <th scope="row" role="rowheader">{siswa.name ?? "Nama belum tercatat"}
+                  <small style={{ display: 'block', fontWeight: 400 }}>Telepon {siswa.maskedPhone ?? 'belum diisi'}</small>
+                </th>
                 <td role="cell" className="persama-daftar-siswa-aksi">
                   <details className="persama-daftar-siswa-reset" name="aksi-siswa" onKeyDown={event => {
                     if (event.key === "Escape" && event.currentTarget.open) {

@@ -19,7 +19,11 @@ export async function TautanPendaftaranKatalis({ user }: { user?: TypedUser | nu
   if (!settings || !user) return null;
   // Keep unrelated admin screens usable if the student DB is unavailable.
   const assigned = await registrationReviewer(studentPool(settings), user).catch(() => false);
-  return assigned ? <a className="nav__link" href={path}><span className="nav__link-label">Pengajuan KATALIS</span></a> : null;
+  if (!assigned) return null;
+  const pending = await studentPool(settings).query<{ n: number }>(`SELECT count(*)::int AS n FROM katalis_private.registration_receipt r
+    JOIN public.katalis_lomba c ON c.id=r.contest_id WHERE c.application_reviewer_id=$1 AND r.approved_at IS NULL`, [user.id])
+    .then(result => result.rows[0].n).catch(() => 0);
+  return <a className="nav__link" href={path}><span className="nav__link-label">Pengajuan KATALIS{pending > 0 && <strong> · {pending} menunggu</strong>}</span></a>;
 }
 
 export default async function PendaftaranKatalisAdmin({ initPageResult, params, searchParams, user }: AdminViewServerProps) {

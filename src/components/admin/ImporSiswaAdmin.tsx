@@ -1,11 +1,13 @@
 import { DefaultTemplate } from "@payloadcms/next/templates";
 import { SetStepNav } from "@payloadcms/ui";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import type { AdminViewServerProps } from "payload";
 
 import BerkasSiswaField from "@/components/admin/BerkasSiswaField";
 import DaftarSiswa from "@/components/admin/DaftarSiswa";
-import { decryptNis } from "@/lib/katalis-directory";
+import { decryptNis, decryptPhone } from "@/lib/katalis-directory";
+import { maskedContact } from "@/lib/katalis-contacts";
 import type { DirectoryStudent } from "@/lib/katalis-directory-page";
 import { studentConfig } from "@/lib/katalis-student-access";
 import { studentPool } from "@/lib/katalis-student-store";
@@ -67,10 +69,12 @@ export default async function ImporSiswaAdmin({ initPageResult, params, searchPa
     try {
       const { rows } = await studentPool(settings).query<{
         id: string; digest: string; encrypted: string | null; name: string | null; enabled: boolean; canReset: boolean;
-      }>(`SELECT id, nis_digest AS digest, nis_encrypted AS encrypted, official_name AS name, enabled,
+        phone: string | null;
+      }>(`SELECT id, nis_digest AS digest, nis_encrypted AS encrypted, official_name AS name, enabled, phone_encrypted AS phone,
                  enabled AND NULLIF(password_hash, '') IS NOT NULL AS "canReset"
           FROM katalis_private.student`);
-      students = rows.map(({ id, digest, encrypted, name, enabled, canReset }) => ({
+      students = rows.map(({ id, digest, encrypted, name, enabled, canReset, phone }) => ({
+        maskedPhone: maskedContact(decryptPhone(settings.key, digest, phone)),
         id, name, enabled, canReset, nis: decryptNis(settings.key, digest, encrypted),
       }));
     } catch {
@@ -94,6 +98,17 @@ export default async function ImporSiswaAdmin({ initPageResult, params, searchPa
       permissions={permissions} req={req} searchParams={searchParams} user={user} visibleEntities={visibleEntities}>
       <SetStepNav nav={[{ label: "Data siswa" }]} />
       <div className="persama-admin-storage">
+        <details style={{ marginBottom: '1.25rem', maxWidth: '68ch', lineHeight: 1.65 }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Panduan admin KATALIS</summary>
+          <ol>
+            <li><strong>Data siswa.</strong> Masuk sebagai admin, pilih Unggah daftar siswa. Gunakan PDF absensi sekolah atau CSV, TSV, TXT dengan kolom NIS dan NAMA. Pertahankan nol di awal NIS. Periksa laporan setelah mengunggah.</li>
+            <li><strong>Akun.</strong> Cari siswa dengan NIS atau nama. Pastikan identitasnya sebelum memilih menu ⋯ dan mengembalikan sandi ke NIS. Semua sesi siswa akan ditutup.</li>
+            <li><strong>Kontak.</strong> Ekspor kontak tersedia saat ada nomor aktif. Gunakan berkas hanya untuk komunikasi sekolah dan hapus salinan setelah selesai.</li>
+            <li><Link prefetch={false} href="/admin/aspirasi-katalis">Aspirasi siswa</Link>. Admin dapat menandai pesan yang sudah dibaca atau ditindaklanjuti. Identitas pengirim tanpa nama tidak tampil. Hapus permanen hanya untuk pesan yang tidak perlu disimpan.</li>
+            <li><strong>Lomba KATALIS.</strong> Tentukan jalur sekolah, tenggat WITA, tanggal setiap tahap, dan peninjau. Setelah terbit, periksa detail di KATALIS.</li>
+            <li><Link prefetch={false} href="/admin/pendaftaran-katalis">Pengajuan KATALIS</Link>. Hanya peninjau yang ditugaskan dapat meninjau lombanya. Periksa jadwal dan izin sekolah sebelum mencatat persetujuan. Siswa melihat keputusan di Akun.</li>
+          </ol>
+        </details>
         {!unggah ? (
           <>
             {searchParams?.sandi === "reset" && <p role="status">Kata sandi dikembalikan ke NIS. Semua sesi siswa sudah ditutup.</p>}

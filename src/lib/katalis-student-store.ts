@@ -111,7 +111,7 @@ async function changePassword(pool: Pool, config: StudentConfig, body: Record<st
   return OK;
 }
 
-// The phone number is optional and only readable through the owner's session.
+// The optional number is also available to admins through the contact export.
 // It is encrypted at rest with the account's NIS digest as additional data.
 async function savePhone(pool: Pool, config: StudentConfig, digest: string, value: unknown) {
   if (!isPhone(value)) return INVALID_FIELDS;

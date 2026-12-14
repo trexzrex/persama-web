@@ -203,6 +203,13 @@ export async function parseRosterPdf(data: Uint8Array): Promise<RosterParseResul
   return { students, report };
 }
 
+export async function parseRosterExcel(bytes: Uint8Array) {
+  const { readSheet } = await import('read-excel-file/node');
+  const data = await readSheet(Buffer.from(bytes), 1);
+  return parseRosterRows(data.map(row => row.map(value => String(value ?? '').trim()))
+    .filter(row => row.some(Boolean)));
+}
+
 // CSV/TSV fallback: header row with NIS and NAMA columns (Indonesian or English).
 export function parseRosterCsv(text: string): RosterParseResult {
   const report = emptyReport();
@@ -235,7 +242,17 @@ export function parseRosterCsv(text: string): RosterParseResult {
     cells.push(current.trim());
     return cells;
   };
-  const header = split(rows[0]).map(cell => cell.toUpperCase());
+  return parseRosterRows(rows.map(split));
+}
+
+export function parseRosterRows(rows: string[][]): RosterParseResult {
+  const report = emptyReport();
+  const students: RosterStudent[] = [];
+  if (!rows.length || rows.length > MAX_STUDENTS + 10) {
+    report.extractionFailures += 1;
+    return { students, report };
+  }
+  const header = rows[0].map(cell => cell.toUpperCase());
   const nisIndex = header.findIndex(h => h === 'NIS');
   const nameIndex = header.findIndex(h => h === 'NAMA' || h === 'NAMA SISWA' || h === 'NAMA LENGKAP' || h === 'NAME');
   if (nisIndex < 0 || nameIndex < 0) {
@@ -243,8 +260,7 @@ export function parseRosterCsv(text: string): RosterParseResult {
     return { students, report };
   }
   const seen = new Set<string>();
-  for (const row of rows.slice(1)) {
-    const cells = split(row);
+  for (const cells of rows.slice(1)) {
     report.studentRows += 1;
     const nis = cells[nisIndex] ?? '';
     const name = (cells[nameIndex] ?? '').replace(/ {2,}/g, ' ').trim();
@@ -252,7 +268,7 @@ export function parseRosterCsv(text: string): RosterParseResult {
       report.malformedNisRows += 1;
       continue;
     }
-    if (!/[A-Za-z]/.test(name) || UNSAFE_NAME.test(name) || name.length > 120 || name !== name.trim()) {
+    if (!/[A-Za-z]/.test(name) || /[\r\n]/.test(name) || UNSAFE_NAME.test(name) || name.length > 120 || name !== name.trim()) {
       report.malformedStudentRows += 1;
       continue;
     }

@@ -31,6 +31,7 @@
     "payload": "^3.94.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "read-excel-file": "^9.3.28",
     "sharp": "^0.35.5",
     "unpdf": "^3.1.0"
   },

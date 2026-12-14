@@ -5,10 +5,10 @@ import type { PoolClient } from "pg";
 import { studentConfig, studentDigest } from "@/lib/katalis-student-access";
 import { studentPool } from "@/lib/katalis-student-store";
 import { encryptNis } from "@/lib/katalis-directory";
-import { parseBlocked, parseRosterCsv, parseRosterPdf, type RosterReport, type RosterStudent } from "@/lib/katalis-roster-parse";
+import { parseBlocked, parseRosterCsv, parseRosterExcel, parseRosterPdf, type RosterReport, type RosterStudent } from "@/lib/katalis-roster-parse";
 
 const MAX_BYTES = 15_000_000;
-const FILE_SUFFIX = /\.(pdf|csv|tsv|txt)$/i;
+const FILE_SUFFIX = /\.(pdf|csv|tsv|txt|xlsx)$/i;
 const BATCH = 250;
 
 function kembali(laporan: Record<string, number | string>) {
@@ -87,9 +87,9 @@ export async function POST(request: Request) {
 
   let parsed: { students: RosterStudent[]; report: RosterReport };
   try {
-    parsed = /\.pdf$/i.test(file.name)
-      ? await parseRosterPdf(bytes)
-      : parseRosterCsv(new TextDecoder("utf-8", { fatal: false }).decode(bytes));
+    if (/\.xlsx$/i.test(file.name)) parsed = await parseRosterExcel(bytes);
+    else if (/\.pdf$/i.test(file.name)) parsed = await parseRosterPdf(bytes);
+    else parsed = parseRosterCsv(new TextDecoder("utf-8", { fatal: false }).decode(bytes));
   } catch {
     payload.logger.error("impor-siswa parse failed");
     return kembali({ hasil: "galat" });

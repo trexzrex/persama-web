@@ -101,7 +101,7 @@ export default async function ImporSiswaAdmin({ initPageResult, params, searchPa
         <details style={{ marginBottom: '1.25rem', maxWidth: '68ch', lineHeight: 1.65 }}>
           <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Panduan admin KATALIS</summary>
           <ol>
-            <li><strong>Data siswa.</strong> Masuk sebagai admin, pilih Unggah daftar siswa. Gunakan PDF absensi sekolah atau CSV, TSV, TXT dengan kolom NIS dan NAMA. Pertahankan nol di awal NIS. Periksa laporan setelah mengunggah.</li>
+            <li><strong>Data siswa.</strong> Pilih Unggah daftar siswa. Gunakan PDF absensi sekolah atau Excel (.xlsx, lembar pertama), CSV, TSV, TXT dengan kolom NIS dan NAMA. Pertahankan nol di awal NIS. Periksa laporan setelah mengunggah.</li>
             <li><strong>Akun.</strong> Cari siswa dengan NIS atau nama. Pastikan identitasnya sebelum memilih menu ⋯ dan mengembalikan sandi ke NIS. Semua sesi siswa akan ditutup.</li>
             <li><strong>Kontak.</strong> Ekspor kontak tersedia saat ada nomor aktif. Gunakan berkas hanya untuk komunikasi sekolah dan hapus salinan setelah selesai.</li>
             <li><Link prefetch={false} href="/admin/aspirasi-katalis">Aspirasi siswa</Link>. Admin dapat menandai pesan yang sudah dibaca atau ditindaklanjuti. Identitas pengirim tanpa nama tidak tampil. Hapus permanen hanya untuk pesan yang tidak perlu disimpan.</li>
@@ -160,7 +160,7 @@ export default async function ImporSiswaAdmin({ initPageResult, params, searchPa
 
           {hasil === "berkas" && (
             <Galat judul="Jenis berkas tidak didukung."
-              isi="Gunakan PDF daftar hadir, atau CSV/TSV dengan kolom NIS dan NAMA." />
+              isi="Gunakan PDF daftar hadir atau Excel (.xlsx), CSV, TSV, TXT dengan kolom NIS dan NAMA." />
           )}
           {hasil === "terlalu-besar" && <Galat judul="Berkas terlalu besar." isi="Maksimal 15 MB." />}
           {hasil === "kosong" && (

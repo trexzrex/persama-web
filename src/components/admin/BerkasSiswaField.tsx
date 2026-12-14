@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-const ACCEPT = ".pdf,.csv,.tsv,.txt";
+const ACCEPT = ".pdf,.xlsx,.csv,.tsv,.txt";
 
 function ukuran(bytes: number) {
   return bytes >= 1_048_576
@@ -44,7 +44,8 @@ export default function BerkasSiswaField() {
         </span>
       </label>
       <p id="format-berkas-siswa" className="persama-impor-format">
-        <span>PDF daftar hadir, CSV, TSV, atau TXT</span>
+        <span>PDF daftar hadir, Excel (.xlsx), CSV, TSV, atau TXT</span>
+        <span>Excel hanya membaca lembar pertama. Gunakan judul kolom NIS dan NAMA di baris pertama. Format NIS sebagai teks agar nol awal tetap ada.</span>
         <span>Maks. 15 MB</span>
       </p>
     </div>

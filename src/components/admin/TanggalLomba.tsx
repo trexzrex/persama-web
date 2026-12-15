@@ -26,6 +26,7 @@ export default function TanggalLomba({ field, path: fieldPath, readOnly, validat
           id={id}
           name={path}
           type={name === "applicationDeadline" ? "datetime-local" : "date"}
+          step={name === "applicationDeadline" ? 60 : undefined}
           value={value ?? ""}
           onChange={(event) => setValue(event.currentTarget.value)}
           disabled={disabled || readOnly}

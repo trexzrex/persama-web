@@ -113,8 +113,7 @@ async function changePassword(pool: Pool, config: StudentConfig, body: Record<st
 
 // The optional number is also available to admins through the contact export.
 // It is encrypted at rest with the account's NIS digest as additional data.
-async function savePhone(pool: Pool, config: StudentConfig, digest: string, value: unknown) {
-  if (!isPhone(value)) return INVALID_FIELDS;
+async function savePhone(pool: Pool, config: StudentConfig, digest: string, value: string | null) {
   if (!await underLimit(pool, studentDigest(config.key, 'phone', digest), 10)) return { status: 'limited' };
   const { rows } = await pool.query<{ id: string; nisDigest: string }>(
     `SELECT student.id, student.nis_digest AS "nisDigest"
@@ -123,9 +122,9 @@ async function savePhone(pool: Pool, config: StudentConfig, digest: string, valu
      WHERE session.digest = $1 AND session.expires_at > now() AND student.enabled`, [digest]);
   const account = rows[0];
   if (!account) return INVALID;
-  await pool.query('UPDATE katalis_private.student SET phone_encrypted = $2 WHERE id = $1',
-    [account.id, encryptPhone(config.key, account.nisDigest, value)]);
-  return OK;
+  const update = await pool.query('UPDATE katalis_private.student SET phone_encrypted = $2 WHERE id = $1',
+    [account.id, value === null ? null : encryptPhone(config.key, account.nisDigest, value)]);
+  return update.rowCount === 1 ? OK : INVALID;
 }
 
 const ASPIRATION_MAX = 2000;
@@ -161,7 +160,8 @@ export async function studentOperation(pool: Pool, config: StudentConfig, body: 
   if (typeof body.session !== 'string' || !STUDENT_PROOF.test(body.session)) return INVALID;
   const digest = studentDigest(config.key, SESSION_PURPOSE, body.session);
   if (body.action === 'password') return changePassword(pool, config, body);
-  if (body.action === 'phone') return savePhone(pool, config, digest, body.value);
+  if (body.action === 'phone') return isPhone(body.value) ? savePhone(pool, config, digest, body.value) : INVALID_FIELDS;
+  if (body.action === 'remove-phone') return body.confirmed === true ? savePhone(pool, config, digest, null) : INVALID_FIELDS;
   if (body.action === 'logout') {
     await pool.query('DELETE FROM katalis_private.session WHERE digest = $1', [digest]);
     return OK;

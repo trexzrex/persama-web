@@ -160,7 +160,8 @@ test('production registration transactions and reviewer isolation on freshly see
   assert.notEqual(revised.reviewRevision, beforeStageEdit.reviewRevision);
   assert.equal(await registrationApprove(pool, reviewer, receiptId, revised.reviewRevision), 'approved');
   assert.equal(await registrationApprove(pool, reviewer, receiptId, revised.reviewRevision), 'approved');
-  assert.equal((await registrationReview(pool, reviewer, 1, true)).rows[0].decision, 'approved');
+  assert.deepEqual((await registrationReview(pool, reviewer, 1, true)).rows, []);
+  assert.equal((await registrationReview(pool, reviewer, 1, true, 'approved')).rows[0].decision, 'approved');
   assert.deepEqual(await call(first, { action: 'list', slug: undefined }), { status: 'listed', entries: [
     { slug: 'nama-baru', title: 'Lomba Uji Integrasi', decision: 'approved' },
   ] });
@@ -176,14 +177,32 @@ test('production registration transactions and reviewer isolation on freshly see
     { slug: 'nama-baru', title: 'Lomba tidak lagi terbit', decision: 'approved' },
   ] });
   await pool.query(`UPDATE public.katalis_lomba_attendance_stages SET name = 'Nama baru' WHERE id = 'one'`);
-  assert.equal((await registrationReview(pool, reviewer, 1, true)).rows[0].stagesChanged, true);
+  assert.equal((await registrationReview(pool, reviewer, 1, true, 'approved')).rows[0].stagesChanged, true);
   await pool.query(`UPDATE katalis_private.student SET enabled = false WHERE nis_digest = $1`, [first]);
   assert.deepEqual(await call(first, { slug: 'nama-baru' }), { status: 'invalid' });
   assert.deepEqual(await call(first, { action: 'list', slug: undefined }, noIntake), { status: 'invalid' });
   await pool.query(`UPDATE public.katalis_lomba SET application_reviewer_id = 2 WHERE id = $1`, [id]);
   assert.equal(await registrationReview(pool, reviewer, 1, true), null);
   assert.equal(await registrationApprove(pool, reviewer, receiptId, revised.reviewRevision), 'unavailable');
-  assert.equal((await registrationReview(pool, { collection: 'users', id: 2 }, 1, true)).rows.length, 1);
+  assert.equal(await registrationReview(pool, reviewer, 1, true, 'approved'), null);
+  assert.equal((await registrationReview(pool, { collection: 'users', id: 2 }, 1, true, 'approved')).rows.length, 1);
+  // A tie spans both pages. The last UUID arrived earlier than all the others.
+  await pool.query(`WITH students AS (
+    INSERT INTO katalis_private.student (nis_digest, official_name)
+    SELECT lpad(n::text, 64, '0'), 'Contoh' FROM generate_series(1, 22) n RETURNING id, nis_digest
+  ) INSERT INTO katalis_private.registration_receipt
+      (id, student_id, contest_id, full_name, class_group, result, contest_revision, received_at)
+    SELECT right(s.nis_digest, 32)::uuid, s.id, r.contest_id, 'Contoh', r.class_group, r.result, r.contest_revision,
+      CASE WHEN right(s.nis_digest, 2) = '22' THEN timestamp '2025-01-01' ELSE timestamp '2025-01-02' END
+    FROM students s CROSS JOIN katalis_private.registration_receipt r WHERE r.id = $1`, [receiptId]);
+  const assigned = { collection: 'users', id: 2 };
+  const firstPage = await registrationReview(pool, assigned, 1, true);
+  const secondPage = await registrationReview(pool, assigned, 2, true);
+  assert.equal(firstPage.nextPage, true);
+  assert.equal(secondPage.nextPage, false);
+  assert.deepEqual([...firstPage.rows, ...secondPage.rows].map(row => Number(row.id.slice(-2))),
+    [22, ...Array.from({ length: 21 }, (_, i) => i + 1)]);
+  assert.equal(await registrationReview(pool, reviewer, 2, true), null);
   const { rows: [privacy] } = await pool.query(`SELECT has_schema_privilege('katalis_local_data_api', 'katalis_private', 'USAGE') AS usage,
     has_table_privilege('katalis_local_data_api', 'katalis_private.registration_receipt', 'SELECT') AS read,
     (SELECT relrowsecurity FROM pg_class WHERE oid = 'katalis_private.registration_receipt'::regclass) AS rls`);

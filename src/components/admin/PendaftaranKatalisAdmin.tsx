@@ -5,6 +5,8 @@ import type { AdminViewServerProps, TypedUser } from 'payload';
 import { registrationConfig, registrationDecisionsEnabled } from '@/lib/katalis-registration-access';
 import { registrationReview, registrationReviewer } from '@/lib/katalis-registration-review';
 import { studentPool } from '@/lib/katalis-student-store';
+import styles from './KatalisQueues.module.css';
+import AdminActionForm from './AdminActionForm';
 
 const path = '/admin/pendaftaran-katalis';
 const outcomes = {
@@ -33,31 +35,37 @@ export default async function PendaftaranKatalisAdmin({ initPageResult, params, 
   const requestedPage = searchParams?.halaman;
   const page = typeof requestedPage === 'string' && /^[1-9]\d{0,5}$/.test(requestedPage) ? Number(requestedPage) : 1;
   const decisions = registrationDecisionsEnabled();
-  const review = await registrationReview(studentPool(settings), req.user, page, decisions);
+  const queue = decisions && searchParams?.status === 'approved' ? 'approved' : 'pending';
+  const pageLink = (target: number) => `${path}?status=${queue}&halaman=${target}`;
+  const review = await registrationReview(studentPool(settings), req.user, page, decisions, queue);
   if (!review) notFound();
 
   return (
     <DefaultTemplate i18n={req.i18n} locale={locale} params={params} payload={req.payload}
       permissions={permissions} req={req} searchParams={searchParams} user={user} visibleEntities={visibleEntities}>
-      <div className="persama-admin-storage persama-admin-registration">
-        <header className="persama-admin-storage-head">
+      <div className={styles.panel}>
+        <header>
           <div>
-            <h1>Pengajuan KATALIS</h1>
+            <h1>Pengajuan lomba KATALIS</h1>
             <p>Hasil di bawah ini disimpan saat siswa mengajukan. Pengajuan dan hasil cek jadwal bukan izin resmi sekolah.</p>
           </div>
         </header>
+        {decisions && <nav className={styles.actions} aria-label="Status pengajuan">
+          <a href={path} aria-current={queue === 'pending' ? 'page' : undefined}>Baru · Menunggu keputusan</a>
+          <a href={`${path}?status=approved`} aria-current={queue === 'approved' ? 'page' : undefined}>Disetujui</a>
+        </nav>}
         {decisions && searchParams?.keputusan === 'tersimpan' && (
           <p id="hasil-keputusan" tabIndex={-1} role="status">Keputusan tersimpan. Hubungi siswa secara pribadi untuk tindak lanjut.</p>
         )}
         {decisions && searchParams?.keputusan === 'berubah' && (
           <p id="hasil-keputusan" tabIndex={-1} role="alert">Informasi lomba berubah. Persetujuan belum dicatat. Periksa informasi terbaru sebelum mencoba lagi.</p>
         )}
-        {review.rows.length === 0 ? <p>{page === 1 ? 'Belum ada pengajuan untuk lomba yang Anda tinjau.' : 'Tidak ada pengajuan di halaman ini.'}</p> : (
+        {review.rows.length === 0 ? <p>{page > 1 ? 'Tidak ada pengajuan di halaman ini.' : queue === 'approved' ? 'Belum ada pengajuan yang disetujui.' : 'Tidak ada pengajuan dalam antrean.'}</p> : (
           <section>
-            <h2 className="persama-admin-storage-judul">Pengajuan terbaru</h2>
-            <div className="persama-admin-storage-kartu">
+            <h2>{queue === 'approved' ? 'Disetujui' : 'Antrean pengajuan'} · Terlama lebih dahulu</h2>
+            <div className={styles.receipts}>
               {review.rows.map(receipt => (
-                <article key={receipt.id}>
+                <article key={receipt.id} className={styles.card}>
                   <h3>{receipt.name}</h3>
                   <p>{receipt.contest} · {receipt.group}</p>
                   <small>Diterima <time dateTime={receipt.receivedAt}>{wita.format(new Date(receipt.receivedAt))} WITA</time></small>
@@ -87,13 +95,13 @@ export default async function PendaftaranKatalisAdmin({ initPageResult, params, 
                   {decisions && <>
                     <p><strong>{receipt.decision === 'approved' ? 'Disetujui sekolah' : 'Menunggu keputusan sekolah'}</strong></p>
                     {receipt.decision === 'pending' && receipt.reviewRevision && (
-                      <form action="/api/katalis/v1/keputusan" method="post" aria-label={`Catat persetujuan untuk ${receipt.name}, ${receipt.contest}`}>
+                      <AdminActionForm action="/api/katalis/v1/keputusan" label={`Catat persetujuan untuk ${receipt.name}, ${receipt.contest}`}>
                         <input type="hidden" name="bukti" value={receipt.id} />
                         <input type="hidden" name="revisi" value={receipt.reviewRevision} />
                         <input id={`konfirmasi-${receipt.id}`} type="checkbox" name="konfirmasi" value="ya" required />{' '}
                         <label htmlFor={`konfirmasi-${receipt.id}`}>Saya sudah mengonfirmasi pengajuan siswa, memeriksa tahap dan jadwal sekolah terbaru, dan mendapat izin sekolah.</label>
-                        <button type="submit" className="persama-admin-storage-link">Catat persetujuan sekolah</button>
-                      </form>
+                        <button type="submit">Catat persetujuan sekolah</button>
+                      </AdminActionForm>
                     )}
                   </>}
                 </article>
@@ -102,10 +110,10 @@ export default async function PendaftaranKatalisAdmin({ initPageResult, params, 
           </section>
         )}
         {(page > 1 || review.nextPage) && (
-          <nav className="persama-admin-registration-pages" aria-label="Halaman pengajuan KATALIS">
-            {page > 1 && <a className="persama-admin-storage-link" href={`${path}?halaman=${page - 1}`} rel="prev">Sebelumnya</a>}
+          <nav className={styles.actions} aria-label="Halaman pengajuan KATALIS">
+            {page > 1 && <a href={pageLink(page - 1)} rel="prev">Sebelumnya</a>}
             <span>Halaman {page}</span>
-            {review.nextPage && <a className="persama-admin-storage-link" href={`${path}?halaman=${page + 1}`} rel="next">Berikutnya</a>}
+            {review.nextPage && <a href={pageLink(page + 1)} rel="next">Berikutnya</a>}
           </nav>
         )}
       </div>

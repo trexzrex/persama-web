@@ -70,7 +70,7 @@ type ReviewRow = {
   reviewRevision: string | null; currentStages: { name: string; date: string | null }[] | null;
 };
 
-export async function registrationReview(pool: Pool, user: User, page: number, decisions: boolean) {
+export async function registrationReview(pool: Pool, user: User, page: number, decisions: boolean, queue: RegistrationDecision = 'pending') {
   if (user?.collection !== 'users' || !registrationReviewerId(user.id)) return null;
   // Check assignment in the same statement that reads PII, so reassignment
   // cannot mix permission from one snapshot with data from another snapshot.
@@ -90,8 +90,9 @@ export async function registrationReview(pool: Pool, user: User, page: number, d
                (SELECT jsonb_agg(step.value - 'reason' - 'status' ORDER BY step.ordinality)
                 FROM jsonb_array_elements(receipt.result->'dates') WITH ORDINALITY AS step)) AS "stagesChanged"
       FROM katalis_private.registration_receipt AS receipt JOIN assigned AS contest ON contest.id = receipt.contest_id
-      ORDER BY receipt.received_at DESC, receipt.id DESC LIMIT $2 OFFSET $3
-    ) SELECT COALESCE(jsonb_agg(to_jsonb(page) ORDER BY page."receivedAt" DESC, page.id DESC), '[]') AS receipts
+      ${decisions ? `WHERE receipt.approved_at IS ${queue === 'approved' ? 'NOT NULL' : 'NULL'}` : ''}
+      ORDER BY receipt.received_at ASC, receipt.id ASC LIMIT $2 OFFSET $3
+    ) SELECT COALESCE(jsonb_agg(to_jsonb(page) ORDER BY page."receivedAt" ASC, page.id ASC), '[]') AS receipts
       FROM page HAVING EXISTS (SELECT FROM assigned)`, [user.id, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE]);
   if (!view) return null;
   return { rows: view.receipts.slice(0, PAGE_SIZE), nextPage: view.receipts.length > PAGE_SIZE };

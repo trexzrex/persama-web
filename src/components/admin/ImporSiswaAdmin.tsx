@@ -6,6 +6,7 @@ import type { AdminViewServerProps } from "payload";
 
 import BerkasSiswaField from "@/components/admin/BerkasSiswaField";
 import DaftarSiswa from "@/components/admin/DaftarSiswa";
+import AdminActionForm from "./AdminActionForm";
 import { decryptNis, decryptPhone } from "@/lib/katalis-directory";
 import { maskedContact } from "@/lib/katalis-contacts";
 import type { DirectoryStudent } from "@/lib/katalis-directory-page";
@@ -98,14 +99,14 @@ export default async function ImporSiswaAdmin({ initPageResult, params, searchPa
       permissions={permissions} req={req} searchParams={searchParams} user={user} visibleEntities={visibleEntities}>
       <SetStepNav nav={[{ label: "Data siswa" }]} />
       <div className="persama-admin-storage">
-        <details style={{ marginBottom: '1.25rem', maxWidth: '68ch', lineHeight: 1.65 }}>
+        <details className="persama-panduan">
           <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Panduan admin KATALIS</summary>
           <ol>
             <li><strong>Data siswa.</strong> Pilih Unggah daftar siswa. Gunakan PDF absensi sekolah atau Excel (.xlsx, lembar pertama), CSV, TSV, TXT dengan kolom NIS dan NAMA. Pertahankan nol di awal NIS. Periksa laporan setelah mengunggah.</li>
             <li><strong>Akun.</strong> Cari siswa dengan NIS atau nama. Pastikan identitasnya sebelum memilih menu ⋯ dan mengembalikan sandi ke NIS. Semua sesi siswa akan ditutup.</li>
             <li><strong>Kontak.</strong> Ekspor kontak tersedia saat ada nomor aktif. Gunakan berkas hanya untuk komunikasi sekolah dan hapus salinan setelah selesai.</li>
             <li><Link prefetch={false} href="/admin/aspirasi-katalis">Aspirasi siswa</Link>. Admin dapat menandai pesan yang sudah dibaca atau ditindaklanjuti. Identitas pengirim tanpa nama tidak tampil. Hapus permanen hanya untuk pesan yang tidak perlu disimpan.</li>
-            <li><strong>Lomba KATALIS.</strong> Tentukan jalur sekolah, tenggat WITA, tanggal setiap tahap, dan peninjau. Setelah terbit, periksa detail di KATALIS.</li>
+            <li><strong>Lomba KATALIS.</strong> Tentukan tenggat pengajuan ke sekolah dalam WITA, tanggal setiap tahap, dan peninjau. Setelah terbit, periksa detail di KATALIS.</li>
             <li><Link prefetch={false} href="/admin/pendaftaran-katalis">Pengajuan KATALIS</Link>. Hanya peninjau yang ditugaskan dapat meninjau lombanya. Periksa jadwal dan izin sekolah sebelum mencatat persetujuan. Siswa melihat keputusan di Akun.</li>
           </ol>
         </details>
@@ -175,17 +176,13 @@ export default async function ImporSiswaAdmin({ initPageResult, params, searchPa
           )}
 
           {settings ? (
-            <form method="post" action="/api/admin/impor-siswa" encType="multipart/form-data"
-              className="persama-impor-form" aria-labelledby="judul-impor">
+            <AdminActionForm action="/api/admin/impor-siswa">
               <BerkasSiswaField />
               <label className="persama-impor-konfirmasi">
                 <input type="checkbox" name="konfirmasi" value="ya" required />
                 <span>Berkas ini daftar siswa resmi dan boleh diunggah ke KATALIS.</span>
               </label>
-              <div className="persama-impor-aksi">
-                <button type="submit" className="persama-impor-kirim">Unggah</button>
-              </div>
-            </form>
+            </AdminActionForm>
           ) : (
             <p role="note" className="persama-impor-galau">
               <strong>Layanan data siswa belum aktif.</strong>

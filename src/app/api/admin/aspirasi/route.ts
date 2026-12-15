@@ -2,6 +2,7 @@ import config from '@payload-config';
 import { getPayload } from 'payload';
 import { studentConfig } from '@/lib/katalis-student-access';
 import { studentPool } from '@/lib/katalis-student-store';
+import { aspirationPage, boardParams, statuses } from '@/components/admin/aspiration-board';
 
 export async function POST(request: Request) {
   const settings = studentConfig();
@@ -13,17 +14,14 @@ export async function POST(request: Request) {
   const id = form?.get('id');
   const current = form?.get('sebelum');
   const action = form?.get('aksi');
-  const statuses = ['baru', 'dibaca', 'ditindak'];
+  const validStatuses: readonly string[] = statuses;
   if (typeof id !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id) ||
-      typeof current !== 'string' || !statuses.includes(current) || typeof action !== 'string' ||
-      !(statuses.includes(action) || (action === 'hapus' && form?.get('konfirmasi') === 'ya'))) {
+      typeof current !== 'string' || !validStatuses.includes(current) || typeof action !== 'string' ||
+      !(validStatuses.includes(action) || (action === 'hapus' && form?.get('konfirmasi') === 'ya'))) {
     return new Response(null, { status: 400 });
   }
-  const params = new URLSearchParams();
-  const filter = String(form?.get('filter'));
-  const page = String(form?.get('halaman'));
-  if (statuses.includes(filter)) params.set('status', filter);
-  if (/^[1-9]\d{0,5}$/.test(page)) params.set('halaman', page);
+  const params = boardParams({ baru: aspirationPage(form?.get('baru')), dibaca: aspirationPage(form?.get('dibaca')),
+    ditindak: aspirationPage(form?.get('ditindak')) });
   try {
     const pool = studentPool(settings);
     const result = action === 'hapus'

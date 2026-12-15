@@ -41,7 +41,7 @@ export async function readKatalisCatalog(request: Request, slug?: string) {
       select: {
         slug: true, title: true, category: true, summary: true, description: true,
         organizer: true, requirements: true, fee: true, sourceUrl: true,
-        registrationMode: true, registrationUrl: true, registrationDeadline: true, attendanceStages: true,
+        registrationMode: true, registrationDeadline: true, attendanceStages: true,
         ...(registration ? { _status: true, applicationDeadline: true, applicationReviewer: true } : {}),
       },
     });

@@ -496,9 +496,6 @@ export interface KatalisLomba {
   fee?: string | null;
   sourceUrl: string;
   registrationMode: 'mandiri' | 'sekolah';
-  /**
-   * Wajib untuk jalur mandiri. Gunakan tautan resmi penyelenggara.
-   */
   registrationUrl?: string | null;
   /**
    * Tanggal WITA, format YYYY-MM-DD. Contoh: 2026-11-20.

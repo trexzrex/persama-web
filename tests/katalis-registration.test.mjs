@@ -145,6 +145,10 @@ test('catalog projection hides OKTAN and publishes only an open WITA application
   };
   const published = projectCatalogEntry(entry, { application: false, registration: true });
   assert.equal(published.applicationDeadline, '2099-01-10T09:27');
+  const legacy = projectCatalogEntry({ ...entry, registrationMode: 'mandiri', registrationUrl: 'https://example.test/daftar' }, { application: false, registration: true });
+  assert.equal(legacy.registrationMode, 'sekolah');
+  assert.equal(legacy.registrationUrl, null);
+  assert.equal(legacy.applicationDeadline, undefined);
   assert.deepEqual(published.attendanceStages, [{ name: 'Penyisihan', date: null }]);
   assert.equal(Object.hasOwn(published, 'applicationReviewer'), false);
   assert.equal(Object.hasOwn(projectCatalogEntry({ ...entry, applicationReviewer: null }, { application: false, registration: true }), 'applicationDeadline'), false);
@@ -182,7 +186,7 @@ test('publisher settings reject reopening OKTAN and deadlines beyond the officia
   assert.equal(registrationSettingError({ ...entry, applicationDeadline: '2099-01-10T09:00', applicationReviewer: null })?.field, 'applicationReviewer');
 });
 
-test('publisher gets a field error for a reviewer account that does not exist', async t => {
+test('publisher saves school deadlines from stale forms and gets Indonesian field errors for invalid settings', async t => {
   for (const [key, value] of Object.entries(env)) {
     const before = process.env[key];
     process.env[key] = value;
@@ -193,6 +197,19 @@ test('publisher gets a field error for a reviewer account that does not exist', 
   const data = { slug: 'lomba-contoh', registrationMode: 'sekolah', registrationDeadline: '2099-01-10',
     applicationDeadline: '2099-01-10T09:00', applicationReviewer: 2 };
   const req = { payload: { findByID: async ({ id }) => id === 1 ? { id: 1 } : null } };
+  const stale = { ...data, registrationMode: 'mandiri', registrationUrl: 'https://example.test/daftar',
+    applicationReviewer: 1, registrationDeadline: '2026-12-17', applicationDeadline: '2026-12-16T12:42' };
+  const normalize = KatalisLomba.hooks.beforeValidate[0];
+  const normalized = await normalize({ data: stale, operation: 'create' });
+  const saved = await save({ data: normalized, req });
+  assert.equal(saved.registrationMode, 'sekolah');
+  assert.equal(saved.applicationDeadline, '2026-12-16T12:42');
+  assert.ok(!saved.registrationUrl);
+  const edit = await normalize({ data: { title: 'Revisi' }, operation: 'update', originalDoc: stale });
+  assert.equal(edit.registrationMode, 'sekolah');
+  assert.equal(edit.registrationUrl, stale.registrationUrl);
+  await assert.rejects(() => save({ data: { ...saved, applicationDeadline: '2026-12-18T12:42' }, req }), error =>
+    error.data.errors[0].path === 'applicationDeadline' && error.message.startsWith('Tenggat internal'));
   await assert.rejects(async () => save({ data, req }), error =>
     error.name === 'ValidationError' && error.data.errors[0].path === 'applicationReviewer');
   assert.deepEqual(await save({ data: { ...data, applicationReviewer: 1 }, req }), { ...data, applicationReviewer: 1 });

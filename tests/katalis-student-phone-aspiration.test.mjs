@@ -49,8 +49,23 @@ test('a phone number is stored encrypted and bound to the student NIS', async ()
   assert.equal(decryptPhone(config.key, 'd'.repeat(64), update.params[1]), null);
 });
 
+test('confirmed removal writes SQL NULL only for the active student and shares phone limits', async () => {
+  const removal = { action: 'remove-phone', session, confirmed: true };
+  for (const [options, request, status] of [
+    [{}, removal, 'ok'],
+    [{}, { ...removal, confirmed: 'true' }, 'invalid-fields'],
+    [{ sessionActive: false }, removal, 'invalid'],
+    [{ limited: true }, removal, 'limited'],
+  ]) {
+    const pool = fakePool(options);
+    assert.deepEqual(await studentOperation(pool, config, request), { status });
+    const writes = pool.calls.filter(call => call.sql.startsWith('UPDATE katalis_private.student'));
+    assert.deepEqual(writes.map(call => call.params), status === 'ok' ? [['student-1', null]] : []);
+  }
+});
+
 test('an unusable phone number never reaches the database', async () => {
-  for (const value of ['', '123', '0812\n3456', '+', 81234567890]) {
+  for (const value of [null, undefined, '', '123', '0812\n3456', '+', 81234567890]) {
     const pool = fakePool();
     assert.deepEqual(await studentOperation(pool, config, { action: 'phone', session, value }), { status: 'invalid-fields' });
     assert.equal(pool.calls.length, 0);

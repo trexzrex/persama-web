@@ -14,8 +14,7 @@ export function projectCatalogEntry(entry: Entry, mode: { application: boolean; 
   if (entry.slug === HIDDEN_KATALIS_SLUG || (!mode.application && entry.slug === APPLICATION_SLUG) || !isKatalisSlug(entry.slug) ||
       !hasCatalogDescription(entry) ||
       !isCalendarDate(entry.registrationDeadline) || !isHttpsUrl(entry.sourceUrl) ||
-      (entry.registrationMode !== 'mandiri' && entry.registrationMode !== 'sekolah') ||
-      (entry.registrationMode === 'mandiri' && !isHttpsUrl(entry.registrationUrl))) return null;
+      (entry.registrationMode !== 'mandiri' && entry.registrationMode !== 'sekolah')) return null;
 
   const stages = entry.attendanceStages;
   if (!Array.isArray(stages) || stages.length === 0 || stages.length > 30) return null;
@@ -31,7 +30,7 @@ export function projectCatalogEntry(entry: Entry, mode: { application: boolean; 
   return {
     slug: entry.slug, title: entry.title, category: entry.category, summary: entry.summary, description: entry.description,
     organizer: entry.organizer, requirements: entry.requirements, fee: entry.fee ?? null, sourceUrl: entry.sourceUrl,
-    registrationMode: entry.registrationMode, registrationUrl: entry.registrationMode === 'mandiri' ? entry.registrationUrl ?? null : null,
+    registrationMode: 'sekolah', registrationUrl: null,
     registrationDeadline: entry.registrationDeadline, attendanceStages, ...(applicationDeadline ? { applicationDeadline } : {}),
   };
 }

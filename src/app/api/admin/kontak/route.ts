@@ -1,6 +1,6 @@
 import config from '@payload-config';
 import { getPayload } from 'payload';
-import { contactsCsv } from '@/lib/katalis-contacts';
+import { contactsCsv, contactsWorkbook } from '@/lib/katalis-contacts';
 import { decryptPhone } from '@/lib/katalis-directory';
 import { studentConfig } from '@/lib/katalis-student-access';
 import { studentPool } from '@/lib/katalis-student-store';
@@ -18,6 +18,12 @@ export async function POST(request: Request) {
     const phone = decryptPhone(settings.key, digest, encrypted);
     return phone ? [{ name, phone }] : [];
   });
+  if (new URL(request.url).searchParams.get('format') === 'xlsx') {
+    return new Response(new Uint8Array(await contactsWorkbook(contacts)), { headers: {
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Cache-Control': 'private, no-store', 'Content-Disposition': 'attachment; filename="kontak-katalis.xlsx"',
+    } });
+  }
   return new Response(contactsCsv(contacts), { headers: {
     'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'private, no-store',
     'Content-Disposition': 'attachment; filename="kontak-katalis.csv"',

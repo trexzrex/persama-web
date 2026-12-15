@@ -8,10 +8,16 @@ import { registrationReviewerId, registrationSettingError, validRegistrationDead
 
 const registrationEnabled = Boolean(registrationConfig());
 const picker = { Field: "@/components/admin/TanggalLomba#default" };
+function registrationError(path: string, message: string) {
+  const error = new ValidationError({ collection: 'katalis-lomba', errors: [{ path, message }] });
+  error.message = message;
+  return error;
+}
+
 const registrationFields: Field[] = [
   {
     name: 'applicationDeadline', label: 'Tenggat pengajuan lewat sekolah (WITA)', type: 'text', maxLength: 16,
-    admin: { components: picker, description: 'Pilih tanggal dan jam WITA. Kosongkan untuk menutup pengajuan.' },
+    admin: { components: picker, description: 'Pilih tanggal dan jam WITA paling lambat pada tanggal tenggat penyelenggara. Pilih juga admin peninjau. Kosongkan tenggat untuk menutup pengajuan.' },
     validate: (value: unknown) => value == null || value === '' || validRegistrationDeadline(value) || 'Pilih tanggal dan jam WITA yang valid.',
   },
   {
@@ -36,7 +42,7 @@ export const KatalisLomba: CollectionConfig = {
     description: catalogEnabled()
       ? "Gunakan data fiktif untuk uji lokal. Simpan draf untuk memeriksa isinya sebelum terbit."
       : registrationEnabled ? "Periksa sumber resmi dan tahap wajib hadir. Isi tenggat internal dan peninjau untuk membuka pengajuan setelah terbit."
-        : "Kedua jalur tampil di KATALIS setelah terbit. Jalur lewat sekolah menampilkan informasi dan cek jadwal. Periksa tautan resmi dan tanggal wajib hadir sebelum terbit.",
+        : "Pengajuan hanya lewat sekolah. Periksa tautan informasi dan tanggal wajib hadir sebelum terbit.",
   },
   access: {
     create: pengelolaKatalog,
@@ -51,23 +57,27 @@ export const KatalisLomba: CollectionConfig = {
       read: ({ req: { user } }) => user ? { slug: { equals: APPLICATION_SLUG } } : false,
     },
   } satisfies Partial<CollectionConfig> : {}),
-  ...(registrationEnabled ? {
-    hooks: {
-      beforeChange: [async ({ data, originalDoc, req }) => {
-        const merged = { ...originalDoc, ...data };
-        const assigned = merged.applicationReviewer;
-        const reviewer = assigned && typeof assigned === 'object' ? assigned.id : assigned;
-        const issue = registrationSettingError({ ...merged, applicationReviewer: reviewer });
-        if (issue) throw new ValidationError({ collection: 'katalis-lomba', errors: [{ path: issue.field, message: issue.message }] });
-        if (reviewer != null && (!registrationReviewerId(reviewer) || !await req.payload.findByID({
-          collection: 'users', id: reviewer, req, depth: 0, disableErrors: true, select: { nama: true },
-        }))) {
-          throw new ValidationError({ collection: 'katalis-lomba', errors: [{ path: 'applicationReviewer', message: 'Pilih akun admin yang masih ada.' }] });
-        }
-        return data;
-      }],
-    },
-  } satisfies Partial<CollectionConfig> : {}),
+  hooks: {
+    beforeValidate: [({ data, originalDoc }) => ({
+      ...data,
+      registrationMode: 'sekolah',
+      // Keep historical links on edits, never accept one from the form or API.
+      registrationUrl: originalDoc?.registrationUrl ?? null,
+    })],
+    beforeChange: registrationEnabled ? [async ({ data, originalDoc, req }) => {
+      const merged = { ...originalDoc, ...data };
+      const assigned = merged.applicationReviewer;
+      const reviewer = assigned && typeof assigned === 'object' ? assigned.id : assigned;
+      const issue = registrationSettingError({ ...merged, applicationReviewer: reviewer });
+      if (issue) throw registrationError(issue.field, issue.message);
+      if (reviewer != null && (!registrationReviewerId(reviewer) || !await req.payload.findByID({
+        collection: 'users', id: reviewer, req, depth: 0, disableErrors: true, select: { nama: true },
+      }))) {
+        throw registrationError('applicationReviewer', 'Pilih akun admin yang masih ada.');
+      }
+      return data;
+    }] : [],
+  },
   versions: { drafts: true, maxPerDoc: 20 },
   fields: [
     { name: "title", label: "Judul lomba", type: "text", required: true, maxLength: 140 },
@@ -87,19 +97,15 @@ export const KatalisLomba: CollectionConfig = {
       validate: (value: unknown) => isHttpsUrl(value) || "Masukkan tautan HTTPS informasi penyelenggara.",
     },
     {
-      name: "registrationMode", label: "Jalur pendaftaran", type: "select", required: true,
-      options: [{ label: "Langsung ke penyelenggara", value: "mandiri" }, { label: "Lewat sekolah", value: "sekolah" }],
+      // Retain the existing database enum, including historical versions.
+      name: "registrationMode", type: "select", required: true, admin: { hidden: true },
+      options: ["mandiri", "sekolah"],
     },
     {
-      name: "registrationUrl", label: "Tautan pendaftaran resmi", type: "text", maxLength: 2048,
-      admin: { description: catalogEnabled() ? "Gunakan https://example.test/daftar untuk simulasi." : "Wajib untuk jalur mandiri. Gunakan tautan resmi penyelenggara." },
-      validate: (value: unknown, { siblingData }: { siblingData?: { registrationMode?: unknown } }) => {
-        if (siblingData?.registrationMode !== "mandiri" && !value) return true;
-        return isHttpsUrl(value) || "Masukkan tautan HTTPS pendaftaran penyelenggara untuk jalur mandiri.";
-      },
+      name: "registrationUrl", type: "text", maxLength: 2048, admin: { hidden: true },
     },
     {
-      name: "registrationDeadline", label: "Tenggat pendaftaran", type: "text", required: true,
+      name: "registrationDeadline", label: "Tenggat penyelenggara (WITA)", type: "text", required: true,
       admin: { components: picker, description: "Pilih tanggal tenggat penyelenggara (WITA)." },
       validate: (value: unknown) => isCalendarDate(value) || "Pilih tanggal tenggat yang valid.",
     },

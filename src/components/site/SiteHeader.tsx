@@ -19,6 +19,19 @@ const MENU = [
   { href: "/ekstrakurikuler", label: "Ekskul" },
 ];
 
+function PortalSiswa() {
+  return (
+    <a className={styles.portal} href="https://katalis-persama.vercel.app">
+      <svg width="30" height="20" viewBox="0 0 32 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <path d="M1 14C9 14 8 2 16 2S23 18 31 18" stroke="#40877d" />
+        <path d="M1 14C8 14 10 10 16 10S24 18 31 18" />
+      </svg>
+      <span>KATALIS<small>Portal siswa</small></span>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10" /></svg>
+    </a>
+  );
+}
+
 function menuAktif(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -150,6 +163,7 @@ export function SiteHeader({
               </Link>
             );
           })}
+          <PortalSiswa />
         </nav>
 
         <m.button
@@ -192,6 +206,7 @@ export function SiteHeader({
                 </Link>
               );
             })}
+            <PortalSiswa />
           </nav>
         </m.div>
       </div>

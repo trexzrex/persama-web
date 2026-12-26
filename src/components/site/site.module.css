@@ -145,6 +145,29 @@
   background: var(--color-ruby);
 }
 
+.portal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: #e3f5ef;
+  color: var(--color-prestige);
+  font: 700 15px/1.25 var(--font-display);
+  text-decoration: none;
+}
+
+.portal span { flex: 1; }
+.portal small { display: block; font: 500 12px/1.4 var(--font-body, sans-serif); }
+.portal:hover, .portal:focus-visible { background: #c3eddf; }
+.menuPanel { max-block-size: calc(100dvh - 7rem); overflow: auto; }
+
+@media (min-width: 768px) and (max-width: 920px) {
+  .primaryNav { gap: 10px; }
+  .portal { padding-inline: 10px; }
+  .portal svg:first-child { display: none; }
+}
+
 .menuTombol {
   display: inline-flex;
   width: 44px;

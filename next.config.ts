@@ -14,7 +14,7 @@ const lanOrigins = Object.values(os.networkInterfaces()).flatMap(items => items 
 const nextConfig: NextConfig = {
   allowedDevOrigins: lanOrigins,
   async headers() {
-    return ['/admin/pendaftaran-katalis', '/admin/impor-siswa'].map(source => ({ source, headers: [
+    return ['/admin/pendaftaran-katalis', '/admin/impor-siswa', '/admin/kalender'].map(source => ({ source, headers: [
       { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
       { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
       { key: 'Referrer-Policy', value: 'same-origin' },

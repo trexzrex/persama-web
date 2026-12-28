@@ -1,4 +1,5 @@
 import type { TypedUser } from "payload";
+import Link from 'next/link';
 
 import { TautanPendaftaranKatalis } from "@/components/admin/PendaftaranKatalisAdmin";
 import { studentConfig } from "@/lib/katalis-student-access";
@@ -19,6 +20,7 @@ export default async function TautanKatalisAdmin({ user }: { user?: TypedUser | 
     <>
       {pengajuan}
       {dataSiswa}
+      {dataSiswa && <Link className="nav__link" href="/admin/kalender"><span className="nav__link-label">Kalender Akademik</span></Link>}
     </>
   );
 }

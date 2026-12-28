@@ -65,6 +65,7 @@ export default buildConfig({
       views: {
         dashboard: { Component: "@/components/admin/TampilanUtamaAdmin#DashboardUtama" },
         login: { Component: "@/components/admin/TampilanUtamaAdmin#LoginUtama" },
+        ...(katalisStudent ? { kalender: { Component: "@/components/admin/KalenderAdmin#default", path: "/kalender", meta: { title: "Kalender Akademik" } } } : {}),
         penyimpanan: {
           Component: "@/components/admin/PenyimpananAdmin#default",
           path: "/penyimpanan",

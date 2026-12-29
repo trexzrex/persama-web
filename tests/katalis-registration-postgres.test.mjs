@@ -124,7 +124,7 @@ test('production registration transactions and reviewer isolation on freshly see
   assert.equal(one.receipt.scheduleRevision, 'jadwal-uji-v1');
   assert.deepEqual(await call(second, { studentId: first }), { status: 'open', deadline: '2099-01-05T16:00', officialName: 'Nama Kedua' });
   assert.deepEqual(await call(first, { action: 'list', slug: undefined }), { status: 'listed', entries: [
-    { slug, title: 'Lomba Uji Integrasi', decision: 'pending' },
+    { slug, title: 'Lomba Uji Integrasi', decision: 'pending', receivedAt: one.receipt.receivedAt },
   ] });
   assert.deepEqual(await call(second, { action: 'list', slug: undefined, studentId: first }), { status: 'listed', entries: [] });
 
@@ -163,18 +163,18 @@ test('production registration transactions and reviewer isolation on freshly see
   assert.deepEqual((await registrationReview(pool, reviewer, 1, true)).rows, []);
   assert.equal((await registrationReview(pool, reviewer, 1, true, 'approved')).rows[0].decision, 'approved');
   assert.deepEqual(await call(first, { action: 'list', slug: undefined }), { status: 'listed', entries: [
-    { slug: 'nama-baru', title: 'Lomba Uji Integrasi', decision: 'approved' },
+    { slug: 'nama-baru', title: 'Lomba Uji Integrasi', decision: 'approved', receivedAt: one.receipt.receivedAt },
   ] });
   assert.deepEqual(await call(first, { slug: 'nama-baru' }), { ...one, decision: 'approved' });
   assert.deepEqual(await call(first, { action: 'list', slug: undefined }, noIntake), { status: 'listed', entries: [
-    { slug: 'nama-baru', title: 'Lomba Uji Integrasi', decision: 'approved' },
+    { slug: 'nama-baru', title: 'Lomba Uji Integrasi', decision: 'approved', receivedAt: one.receipt.receivedAt },
   ] });
   assert.deepEqual(await call(first, { slug: 'nama-baru' }, noIntake), { ...one, decision: 'approved' });
   assert.deepEqual(await call(second, { slug: 'nama-baru' }, noIntake), { status: 'closed' });
   assert.deepEqual(await call(second, { ...submission, slug: 'nama-baru' }, noIntake), { status: 'closed' });
   await pool.query(`UPDATE public.katalis_lomba SET _status = 'draft', title = 'Judul draf privat' WHERE id = $1`, [id]);
   assert.deepEqual(await call(first, { action: 'list', slug: undefined }, noIntake), { status: 'listed', entries: [
-    { slug: 'nama-baru', title: 'Lomba tidak lagi terbit', decision: 'approved' },
+    { slug: 'nama-baru', title: 'Lomba tidak lagi terbit', decision: 'approved', receivedAt: one.receipt.receivedAt },
   ] });
   await pool.query(`UPDATE public.katalis_lomba_attendance_stages SET name = 'Nama baru' WHERE id = 'one'`);
   assert.equal((await registrationReview(pool, reviewer, 1, true, 'approved')).rows[0].stagesChanged, true);

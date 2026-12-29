@@ -12,7 +12,7 @@ type StageResult = Stage & { status: Outcome; reason: string };
 export type RegistrationResult = { status: Outcome; dates: StageResult[] };
 export type RegistrationReceipt = { group: string; receivedAt: string; result: RegistrationResult; scheduleRevision: string | null };
 export type RegistrationDecision = 'pending' | 'approved';
-export type RegistrationListItem = { slug: string; title: string; decision: RegistrationDecision };
+export type RegistrationListItem = { slug: string; title: string; decision: RegistrationDecision; receivedAt: Date };
 export type RegistrationReply = { status: 'open'; deadline: string; officialName: string } |
   { status: 'received'; receipt: RegistrationReceipt; decision?: RegistrationDecision } |
   { status: 'listed'; entries: RegistrationListItem[] } |

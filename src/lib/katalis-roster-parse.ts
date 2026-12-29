@@ -5,7 +5,11 @@
 // urut nomor berurutan, tanpa duplikat, dan total L/P tiap tabel cocok.
 import { getDocumentProxy } from 'unpdf';
 
-export type RosterStudent = { nis: string; name: string };
+export type RosterStudent = { nis: string; name: string; schoolClass?: string };
+function readClass(value: string) {
+  const parts = /^X(I{0,3})[ .-]*([A-G])$/i.exec(value.trim());
+  return parts && `X${parts[1]} ${parts[2]}`.toUpperCase();
+}
 export type RosterReport = {
   pages: number;
   attendanceTables: number;
@@ -196,7 +200,11 @@ export async function parseRosterPdf(data: Uint8Array): Promise<RosterParseResul
     const headerIndex = lines.findIndex(l => l.items.some(it => /^NIS$/i.test(it.str.trim()) && it.w > 0));
     const footerIndex = lines.findIndex(l => FOOTER.test(l.items.map(it => it.str).join(' ')));
     const region = lines.slice(headerIndex >= 0 ? headerIndex + 1 : 0, footerIndex >= 0 ? footerIndex : lines.length);
+    const start = students.length;
     scanTableRegion(region, report, students);
+    const label = /DAFTAR HADIR KELAS\s*:?\s*(XI{0,3}[ .-]*[A-G])\b/i.exec(text)?.[1];
+    const schoolClass = label && readClass(label);
+    if (schoolClass) for (const row of students.slice(start)) row.schoolClass = schoolClass;
   }
   // A pending row whose continuation never arrived has no name to import.
   if (students.some(s => s.name === '')) report.malformedStudentRows += 1;
@@ -254,6 +262,7 @@ export function parseRosterRows(rows: string[][]): RosterParseResult {
   }
   const header = rows[0].map(cell => cell.toUpperCase());
   const nisIndex = header.findIndex(h => h === 'NIS');
+  const classIndex = header.indexOf('KELAS');
   const nameIndex = header.findIndex(h => h === 'NAMA' || h === 'NAMA SISWA' || h === 'NAMA LENGKAP' || h === 'NAME');
   if (nisIndex < 0 || nameIndex < 0) {
     report.extractionFailures += 1;
@@ -277,7 +286,10 @@ export function parseRosterRows(rows: string[][]): RosterParseResult {
       continue;
     }
     seen.add(nis);
-    students.push({ nis, name });
+    const value = cells[classIndex]?.trim();
+    const schoolClass = value && readClass(value);
+    if (value && !schoolClass) { report.malformedStudentRows++; continue; }
+    students.push({ nis, name, ...(schoolClass && { schoolClass }) });
   }
   return { students, report };
 }

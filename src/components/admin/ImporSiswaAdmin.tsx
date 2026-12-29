@@ -102,7 +102,7 @@ export default async function ImporSiswaAdmin({ initPageResult, params, searchPa
         <details className="persama-panduan">
           <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Panduan admin KATALIS</summary>
           <ol>
-            <li><strong>Data siswa.</strong> Pilih Unggah daftar siswa. Gunakan PDF absensi sekolah atau Excel (.xlsx, lembar pertama), CSV, TSV, TXT dengan kolom NIS dan NAMA. Pertahankan nol di awal NIS. Periksa laporan setelah mengunggah.</li>
+            <li><strong>Data siswa.</strong> Gunakan PDF absensi sekolah atau Excel (.xlsx, lembar pertama), CSV, TSV, TXT dengan kolom NIS dan NAMA. Kelas dibaca dari judul tabel absensi atau kolom KELAS (contoh: X A). Kelas kosong mempertahankan data sebelumnya. Pertahankan nol di awal NIS.</li>
             <li><strong>Akun.</strong> Cari siswa dengan NIS atau nama. Pastikan identitasnya sebelum memilih menu ⋯ dan mengembalikan sandi ke NIS. Semua sesi siswa akan ditutup.</li>
             <li><strong>Kontak.</strong> Ekspor kontak tersedia saat ada nomor aktif. Gunakan berkas hanya untuk komunikasi sekolah dan hapus salinan setelah selesai.</li>
             <li><Link prefetch={false} href="/admin/aspirasi-katalis">Aspirasi siswa</Link>. Admin dapat menandai pesan yang sudah dibaca atau ditindaklanjuti. Identitas pengirim tanpa nama tidak tampil. Hapus permanen hanya untuk pesan yang tidak perlu disimpan.</li>

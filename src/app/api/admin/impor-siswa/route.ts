@@ -21,18 +21,19 @@ function kembali(laporan: Record<string, number | string>) {
 
 async function upsertStudents(
   client: PoolClient,
-  entries: readonly (readonly [string, string, string])[],
+  entries: readonly (readonly [string, string, string, string | null])[],
 ) {
   let baru = 0;
   for (let start = 0; start < entries.length; start += BATCH) {
     const batch = entries.slice(start, start + BATCH);
-    const values = batch.map((_, i) => `($${3 * i + 1}::text, $${3 * i + 2}::text, $${3 * i + 3}::text)`).join(", ");
+    const values = batch.map((row, i) => `(${row.map((_, j) => `$${4*i+j+1}::text`).join(',')})`).join(',');
     const { rows } = await client.query<{ baru: number }>(`
-      WITH input(digest, name, encrypted) AS (VALUES ${values}), ins AS (
-        INSERT INTO katalis_private.student AS siswa (nis_digest, official_name, nis_encrypted)
-          SELECT digest, name, encrypted FROM input
+      WITH input(digest, name, encrypted, school_class) AS (VALUES ${values}), ins AS (
+        INSERT INTO katalis_private.student AS siswa (nis_digest, official_name, nis_encrypted, school_class)
+          SELECT digest, name, encrypted, school_class FROM input
           ON CONFLICT (nis_digest) DO UPDATE
             SET official_name = COALESCE(siswa.official_name, EXCLUDED.official_name),
+                school_class = COALESCE(EXCLUDED.school_class, siswa.school_class),
                 nis_encrypted = COALESCE(siswa.nis_encrypted, EXCLUDED.nis_encrypted)
           RETURNING (xmax = 0) AS inserted
       )
@@ -102,7 +103,7 @@ export async function POST(request: Request) {
   try {
     const entries = parsed.students.map(student => {
       const digest = studentDigest(settings.key, "nis", student.nis);
-      return [digest, student.name, encryptNis(settings.key, digest, student.nis)] as const;
+      return [digest, student.name, encryptNis(settings.key, digest, student.nis), student.schoolClass ?? null] as const;
     }).sort(([a], [b]) => a.localeCompare(b));
     const client = await studentPool(settings).connect();
     try {

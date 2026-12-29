@@ -43,7 +43,7 @@ export async function registrationOperation(pool: DatabaseAdapter['pool'], key: 
     if (envelope.action === 'list') {
       const { rows } = await client.query<RegistrationListItem>(`
         SELECT contest.slug, CASE WHEN contest._status = 'published' THEN contest.title ELSE 'Lomba tidak lagi terbit' END AS title,
-               CASE WHEN receipt.approved_at IS NULL THEN 'pending' ELSE 'approved' END AS decision
+               receipt.received_at AS "receivedAt", CASE WHEN receipt.approved_at IS NULL THEN 'pending' ELSE 'approved' END AS decision
         FROM katalis_private.registration_receipt AS receipt JOIN public.katalis_lomba AS contest ON contest.id = receipt.contest_id
         WHERE receipt.student_id = $1 AND clock_timestamp() < $2::timestamptz
         ORDER BY receipt.received_at DESC, receipt.id DESC`, [account.id, account.expires]);

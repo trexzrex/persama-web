@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS katalis_private.student (
 -- Roster name shown back to the signed-in student. Older databases gain the
 -- column by running this script again; it never stores the raw NIS.
 ALTER TABLE katalis_private.student ADD COLUMN IF NOT EXISTS official_name text;
+ALTER TABLE katalis_private.student ADD COLUMN IF NOT EXISTS school_class text CHECK (school_class ~ '^XI{0,3} [A-G]$');
 ALTER TABLE katalis_private.student ADD COLUMN IF NOT EXISTS nis_encrypted text;
 
 CREATE TABLE IF NOT EXISTS katalis_private.session (

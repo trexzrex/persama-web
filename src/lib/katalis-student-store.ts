@@ -174,14 +174,14 @@ export async function studentOperation(pool: Pool, config: StudentConfig, body: 
   // The name is display-only. A failed lookup keeps the session valid and
   // simply omits the name instead of turning a good login into an error.
   try {
-    const { rows } = await pool.query<{ officialName: string | null; nisDigest: string; phoneEncrypted: string | null }>(
-      `SELECT official_name AS "officialName", nis_digest AS "nisDigest", phone_encrypted AS "phoneEncrypted"
+    const { rows } = await pool.query<{ schoolClass: string | null; officialName: string | null; nisDigest: string; phoneEncrypted: string | null }>(
+      `SELECT school_class AS "schoolClass", official_name AS "officialName", nis_digest AS "nisDigest", phone_encrypted AS "phoneEncrypted"
        FROM katalis_private.student
        WHERE id = (SELECT student_id FROM katalis_private.session WHERE digest = $1)`, [digest]);
     const row = rows[0];
     const name = accountName(row?.officialName);
     const phone = row ? decryptPhone(config.key, row.nisDigest, row.phoneEncrypted) : null;
-    return { status: 'ok', ...(name && { officialName: name }), ...(phone && { phone }) };
+    return { status: 'ok', ...(name && { officialName: name }), ...(phone && { phone }), ...(row?.schoolClass && { schoolClass: row.schoolClass }) };
   } catch {
     return OK;
   }
